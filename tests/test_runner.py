@@ -12,6 +12,12 @@ def test_run_pipeline_runs_stages_in_order_and_reports_events(tmp_path, monkeypa
     cfg = Config(output_dir=tmp_path / "out", work_dir=tmp_path / "work")
     calls: list[str] = []
     events: list[tuple[str, str]] = []
+    done_data: list[dict] = []
+
+    def record(stage, phase, **data):
+        events.append((stage, phase))
+        if phase == "done":
+            done_data.append(data)
 
     monkeypatch.setattr(runner_mod, "load_llm_provider", lambda *a, **k: object())
     monkeypatch.setattr(runner_mod, "load_tts_provider", lambda *a, **k: object())
@@ -31,7 +37,7 @@ def test_run_pipeline_runs_stages_in_order_and_reports_events(tmp_path, monkeypa
     result = run_pipeline(
         cfg=cfg, topic="test topic", prompt=None, docs=[], length="medium",
         date_str="2026-06-01",
-        on_event=lambda stage, phase, **d: events.append((stage, phase)),
+        on_event=record,
     )
 
     assert calls == ["run_research", "run_outline", "run_script", "run_tts",
@@ -42,3 +48,6 @@ def test_run_pipeline_runs_stages_in_order_and_reports_events(tmp_path, monkeypa
     assert ("package", "done") in events
     assert set(result.stage_durations) == {"research", "outline", "script",
                                             "tts", "html_render", "package"}
+    # done events carry the stage's elapsed time
+    assert all("elapsed_seconds" in d for d in done_data)
+    assert len(done_data) == 6

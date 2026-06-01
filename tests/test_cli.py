@@ -91,6 +91,6 @@ def test_podcast_rejects_empty_topic(monkeypatch, tmp_path, capsys):
     doc = tmp_path / "note.md"
     doc.write_text("hi")
     rc = cli.main(["podcast", str(doc)])
-    assert rc != 0
+    assert rc == 2
     err = capsys.readouterr().err
     assert "topic" in err.lower()
