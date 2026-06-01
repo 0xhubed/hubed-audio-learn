@@ -1,6 +1,7 @@
 """Stage 6 — move finished artifacts into OUTPUT_DIR and write the manifest."""
 from __future__ import annotations
 
+import base64
 import json
 import shutil
 from datetime import date
@@ -9,6 +10,7 @@ from typing import Any
 
 from slugify import slugify
 
+from hubed_audio_learn.pipeline.html_render import build_player_html
 from hubed_audio_learn.schemas import Outline, Script, Timing
 
 
@@ -109,9 +111,17 @@ def run_package(
     shutil.copy(work_dir / "episode.mp3", final_mp3)
     shutil.copy(work_dir / "outline.json", final_outline)
 
-    html = (work_dir / "episode.html").read_text(encoding="utf-8")
-    html = html.replace('src="episode.mp3"', f'src="{base}.mp3"')
+    # Self-contained player: embed the audio so the file plays anywhere
+    # (Google Drive mobile preview, Obsidian, offline) with no sibling file.
+    mp3_b64 = base64.b64encode((work_dir / "episode.mp3").read_bytes()).decode("ascii")
+    data_uri = f"data:audio/mpeg;base64,{mp3_b64}"
+    html = build_player_html(outline=outline, script=script, timing=timing,
+                             audio_src=data_uri)
     final_html.write_text(html, encoding="utf-8")
+
+    # Persist script/timing so the web player can re-render a streaming version.
+    shutil.copy(work_dir / "script.json", output_dir / f"{base}.script.json")
+    shutil.copy(work_dir / "timing.json", output_dir / f"{base}.timing.json")
 
     final_transcript.write_text(_build_transcript(script, timing), encoding="utf-8")
 
