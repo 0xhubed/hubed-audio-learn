@@ -14,6 +14,8 @@
   <div style="margin-top:8px">
     {% if job.status == "done" %}
       <a href="/episode/{{ job.id }}">▶ Play</a>
+      · <a href="/media/{{ job.id }}/download/html">⬇ HTML</a>
+      · <a href="/media/{{ job.id }}/download/audio">⬇ MP3</a>
     {% elif job.status in ("queued", "running") %}
       <a href="/jobs/{{ job.id }}">View progress</a>
     {% else %}
