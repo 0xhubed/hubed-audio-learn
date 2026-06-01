@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Episodes</h1>
+{% if not jobs %}<p>No episodes yet. <a href="/new">Create one.</a></p>{% endif %}
+{% for job in jobs %}
+<div class="card">
+  <div style="display:flex;align-items:center;gap:10px">
+    <strong>{{ job.topic }}</strong>
+    <span class="badge {{ job.status }}">{{ job.status }}{% if job.current_stage %} · {{ job.current_stage }}{% endif %}</span>
+  </div>
+  <div style="color:#888;font-size:.9em;margin-top:4px">
+    {{ job.length }} · {{ job.provider_llm or "?" }}/{{ job.provider_tts or "?" }}
+  </div>
+  <div style="margin-top:8px">
+    {% if job.status == "done" %}
+      <a href="/episode/{{ job.id }}">▶ Play</a>
+    {% elif job.status in ("queued", "running") %}
+      <a href="/jobs/{{ job.id }}">View progress</a>
+    {% else %}
+      <a href="/jobs/{{ job.id }}">Details</a>
+    {% endif %}
+  </div>
+</div>
+{% endfor %}
+{% endblock %}

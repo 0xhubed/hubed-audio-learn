@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>New episode</h1>
+<form method="post" action="/jobs">
+  <label for="topic">Topic / prompt</label>
+  <textarea id="topic" name="topic" rows="3" required
+            placeholder="e.g. Kalman filters"></textarea>
+
+  <label for="length">Length</label>
+  <select id="length" name="length">
+    <option value="s">Short</option>
+    <option value="m" selected>Medium</option>
+    <option value="l">Long</option>
+  </select>
+
+  <label class="soon">Mode</label>
+  <fieldset disabled>
+    <label><input type="radio" checked> Podcast (two hosts)</label>
+    <label><input type="radio"> Explainer (single narrator)</label>
+  </fieldset>
+
+  <label class="soon">Provider path</label>
+  <fieldset disabled>
+    <label><input type="radio" checked> Claude + Gemini</label>
+    <label><input type="radio"> OSS / DGX Spark</label>
+  </fieldset>
+
+  <label class="soon">Voices</label>
+  <fieldset disabled><input placeholder="Host A / Host B voices"></fieldset>
+
+  <label class="soon">Documents</label>
+  <fieldset disabled><input type="file" multiple></fieldset>
+
+  <button type="submit">Generate</button>
+</form>
+{% endblock %}
