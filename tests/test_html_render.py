@@ -34,3 +34,17 @@ def test_run_html_render_emits_self_contained_html(tmp_work_dir: Path, load_fixt
     markers = json.loads(markers_match.group(1))
     assert markers["1"] == "fig-scenario-car"
     assert markers["2"] == "fig-predict"
+
+
+def test_build_player_html_uses_given_audio_src(load_fixture):
+    from hubed_audio_learn.pipeline.html_render import build_player_html
+    from hubed_audio_learn.schemas import Outline, Script, Timing
+
+    outline = Outline.model_validate(load_fixture("sample_outline.json"))
+    script = Script.model_validate(load_fixture("sample_script.json"))
+    timing = Timing.model_validate(load_fixture("sample_timing.json"))
+
+    html = build_player_html(outline=outline, script=script, timing=timing,
+                             audio_src="/media/abc123/audio")
+    assert 'src="/media/abc123/audio"' in html
+    assert "episode.mp3" not in html

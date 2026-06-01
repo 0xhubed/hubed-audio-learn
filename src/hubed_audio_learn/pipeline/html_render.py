@@ -66,24 +66,35 @@ def _ordered_figures(outline: Outline, script: Script, firsts: dict[str, float])
     return result
 
 
-def run_html_render(*, work_dir: Path, mp3_filename: str) -> Path:
-    outline = Outline.model_validate_json((work_dir / "outline.json").read_text(encoding="utf-8"))
-    script = Script.model_validate_json((work_dir / "script.json").read_text(encoding="utf-8"))
-    timing = Timing.model_validate_json((work_dir / "timing.json").read_text(encoding="utf-8"))
+def build_player_html(*, outline: Outline, script: Script, timing: Timing,
+                      audio_src: str) -> str:
+    """Render the interactive player HTML from in-memory models.
 
+    audio_src is placed verbatim into the <audio src="...">: a relative file
+    name, a streaming route, or a base64 data: URI.
+    """
     firsts = _figure_first_starts(script, timing)
     figures = _ordered_figures(outline, script, firsts)
     markers = _markers_map(script)
 
     env = _template_env()
     template = env.get_template("player.html.j2")
-    html = template.render(
+    return template.render(
         topic=outline.topic,
-        mp3_filename=mp3_filename,
+        mp3_filename=audio_src,
         figures=figures,
         timing_json=timing.model_dump_json(),
         markers_json=json.dumps(markers),
     )
+
+
+def run_html_render(*, work_dir: Path, mp3_filename: str) -> Path:
+    outline = Outline.model_validate_json((work_dir / "outline.json").read_text(encoding="utf-8"))
+    script = Script.model_validate_json((work_dir / "script.json").read_text(encoding="utf-8"))
+    timing = Timing.model_validate_json((work_dir / "timing.json").read_text(encoding="utf-8"))
+
+    html = build_player_html(outline=outline, script=script, timing=timing,
+                             audio_src=mp3_filename)
     out_path = work_dir / "episode.html"
     out_path.write_text(html, encoding="utf-8")
     return out_path
