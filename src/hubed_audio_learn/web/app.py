@@ -41,6 +41,8 @@ def create_app(cfg: Config, *, secret: Optional[str] = None,
 
     from hubed_audio_learn.web.routes import pages as pages_routes
     app.include_router(pages_routes.router)
+    from hubed_audio_learn.web.routes import jobs as jobs_routes
+    app.include_router(jobs_routes.router)
 
     @app.on_event("startup")
     def _startup() -> None:
