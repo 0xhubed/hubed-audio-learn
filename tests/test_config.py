@@ -44,3 +44,21 @@ def test_config_is_immutable():
     cfg = Config(gemini_api_key="x")
     with pytest.raises(Exception):
         cfg.gemini_api_key = "y"  # type: ignore[misc]
+
+
+def test_load_config_reads_web_fields(monkeypatch, tmp_path):
+    monkeypatch.setenv("UI_PASSWORD", "s3cret")
+    monkeypatch.setenv("UI_HOST", "0.0.0.0")
+    monkeypatch.setenv("UI_PORT", "9000")
+    monkeypatch.setenv("UI_DATA_DIR", str(tmp_path / "data"))
+    cfg = load_config(env_file=None)
+    assert cfg.ui_password == "s3cret"
+    assert cfg.ui_host == "0.0.0.0"
+    assert cfg.ui_port == 9000
+    assert cfg.ui_data_dir == (tmp_path / "data").resolve()
+
+
+def test_ui_data_dir_defaults_alongside_output(monkeypatch):
+    monkeypatch.delenv("UI_DATA_DIR", raising=False)
+    cfg = load_config(env_file=None)
+    assert cfg.ui_data_dir == cfg.output_dir.parent / "data"
