@@ -3,9 +3,16 @@
 Setup guide for running **VibeVoice-Large** (open-source multi-speaker TTS) on an
 **NVIDIA DGX Spark**, to serve as the OSS TTS backend for `hubed-audio-learn`.
 
-> **Scope:** this gets the *model* running and smoke-tested on the Spark. The
-> `POST /render` HTTP server that `hubed-audio-learn` calls over the LAN is a
-> separate deliverable (see the VibeVoice provider build plan). Do this first.
+> **Scope:** this gets **two models** running and smoke-tested on the Spark:
+> **VibeVoice-Large** (TTS — generates the audio) and **VibeVoice-ASR**
+> (transcription — measures per-turn timestamps for slide-sync). The
+> `POST /render` HTTP server and the ASR endpoint that `hubed-audio-learn` calls
+> over the LAN are wired up in the VibeVoice provider build plan. Do this first.
+>
+> Both models coexist on the one Spark. They run **sequentially** per episode
+> (TTS then ASR), so it is a memory-coexistence question, not compute contention
+> — but if you also run an OSS LLM (Gemma via vLLM) here later, cap vLLM's
+> `--gpu-memory-utilization` (~0.5) so the TTS process has room.
 
 ---
 
@@ -114,6 +121,38 @@ python demo/inference_from_file.py \
 (Exact script name/flags may differ slightly in the community fork — check its
 README; the key is `--model_path` + `--attn_implementation sdpa`.)
 
+## 9. VibeVoice-ASR — for measured slide-sync timing
+
+The app recovers exact per-turn slide-sync by running **VibeVoice-ASR** (the 9B
+transcription model) over the generated audio and aligning the timestamped
+segments back to the script. VibeVoice-ASR serves cleanly via **vLLM** with an
+OpenAI-compatible API.
+
+```bash
+# Download the ASR weights (~18 GB):
+huggingface-cli download microsoft/VibeVoice-ASR --local-dir ~/models/VibeVoice-ASR
+
+# Install vLLM (use the aarch64 / CUDA 13 build appropriate for the Spark — see
+# the DGX Spark setup reference; a plain `pip install vllm` x86 wheel will NOT work):
+#   (consult ~/dgx-spark-setup notes for the current working vLLM install on GB10)
+
+# Serve it (OpenAI-compatible). Cap GPU memory if other models share the Spark:
+vllm serve ~/models/VibeVoice-ASR \
+  --gpu-memory-utilization 0.5 \
+  --port 8201
+```
+
+The app reaches this at `VIBEVOICE_ASR_URL` (default `http://localhost:8201/v1`).
+Confirm it answers:
+
+```bash
+curl -s http://localhost:8201/v1/models | head
+```
+
+> **Note:** the exact transcription request/response shape is pinned during the
+> provider build against this running endpoint. The key prerequisites here are:
+> the ASR weights are downloaded and vLLM serves them on a known port.
+
 ---
 
 ## Checklist
@@ -122,12 +161,14 @@ README; the key is `--model_path` + `--attn_implementation sdpa`.)
 - [ ] PyTorch from cu130 index; `torch.cuda.is_available()` is `True`
 - [ ] VibeVoice community repo cloned and `pip install -e .` succeeded
 - [ ] flash-attn **not** installed; using SDPA
-- [ ] `aoi-ot/VibeVoice-Large` weights downloaded
+- [ ] `aoi-ot/VibeVoice-Large` (TTS) weights downloaded
 - [ ] two reference clips in `~/voices/` (`alex.wav`, `sam.wav`)
-- [ ] standalone smoke test produced a two-voice `.wav`
+- [ ] standalone TTS smoke test produced a two-voice `.wav`
+- [ ] `microsoft/VibeVoice-ASR` (timing) weights downloaded
+- [ ] vLLM serves VibeVoice-ASR; `/v1/models` responds
 
 Once all boxes are checked, the Spark is ready for the `POST /render` server
-wrapper (next deliverable).
+wrapper + ASR wiring (next deliverable).
 
 ---
 
@@ -135,6 +176,7 @@ wrapper (next deliverable).
 
 - VibeVoice community mirror: https://github.com/vibevoice-community/VibeVoice
 - VibeVoice archive (7B & 1.5B backup): https://github.com/shijincai/VibeVoice
-- VibeVoice-Large weights: https://huggingface.co/aoi-ot/VibeVoice-Large
+- VibeVoice-Large (TTS) weights: https://huggingface.co/aoi-ot/VibeVoice-Large
+- VibeVoice-ASR (9B, timing) weights: https://huggingface.co/microsoft/VibeVoice-ASR
 - DGX Spark ML setup (GB10 / CUDA 13 / aarch64): https://github.com/natolambert/dgx-spark-setup
 - flash-attention sm_121 / GB10 status: https://github.com/Dao-AILab/flash-attention/issues/1969
