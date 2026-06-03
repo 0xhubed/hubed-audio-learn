@@ -70,8 +70,9 @@ re-render any existing episode through the OSS engine and compare side by side:
 ```bash
 # Gemini baseline (or reuse the original artifacts)
 audio-learn retts .work/<id>/script.json --tts gemini    --out ./out-gemini --topic "Kalman filters"
-# VibeVoice
-TTS_PROVIDER=vibevoice audio-learn retts .work/<id>/script.json --tts vibevoice --out ./out-vibevoice --topic "Kalman filters"
+# VibeVoice (HOST_A_VOICE/HOST_B_VOICE are Spark clip names; retts stamps them into the script)
+HOST_A_VOICE=alex HOST_B_VOICE=sam TTS_PROVIDER=vibevoice \
+    audio-learn retts .work/<id>/script.json --tts vibevoice --out ./out-vibevoice --topic "Kalman filters"
 ```
 
 Both produce a synced MP3 + self-contained HTML; same words and slides, only the

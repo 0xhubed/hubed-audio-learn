@@ -21,6 +21,7 @@ from hubed_audio_learn.pipeline.script import run_script
 from hubed_audio_learn.pipeline.tts import run_tts
 from hubed_audio_learn.providers.llm import load_llm_provider
 from hubed_audio_learn.providers.tts import load_tts_provider
+from hubed_audio_learn.schemas import Script
 
 _LENGTH_MAP = {"s": "short", "m": "medium", "l": "long",
                "short": "short", "medium": "medium", "long": "long"}
@@ -118,8 +119,8 @@ def _cmd_podcast(args: argparse.Namespace) -> int:
            timeout_seconds=cfg.claude_timeout_seconds)
     _timed("script", run_script,
            work_dir=work_dir, target_length=length,
-           host_a_name=cfg.host_a_name, host_a_voice=f"gemini:{cfg.host_a_voice}",
-           host_b_name=cfg.host_b_name, host_b_voice=f"gemini:{cfg.host_b_voice}",
+           host_a_name=cfg.host_a_name, host_a_voice=f"{cfg.tts_provider}:{cfg.host_a_voice}",
+           host_b_name=cfg.host_b_name, host_b_voice=f"{cfg.tts_provider}:{cfg.host_b_voice}",
            llm=llm, timeout_seconds=cfg.claude_timeout_seconds)
     _timed("tts", run_tts, work_dir=work_dir, tts=tts)
     _timed("html_render", run_html_render, work_dir=work_dir, mp3_filename="episode.mp3")
@@ -162,7 +163,10 @@ def _cmd_retts(args: argparse.Namespace) -> int:
 
     work_dir = Path(tempfile.mkdtemp(prefix=f"audio-learn-retts-{args.tts}-"))
     try:
-        shutil.copy(script_path, work_dir / "script.json")
+        script_obj = Script.model_validate_json(script_path.read_text(encoding="utf-8"))
+        script_obj.host_a.voice_id = f"{args.tts}:{cfg.host_a_voice}"
+        script_obj.host_b.voice_id = f"{args.tts}:{cfg.host_b_voice}"
+        (work_dir / "script.json").write_text(script_obj.model_dump_json(indent=2), encoding="utf-8")
         shutil.copy(outline_path, work_dir / "outline.json")
         run_tts(work_dir=work_dir, tts=tts)
         run_html_render(work_dir=work_dir, mp3_filename="episode.mp3")
