@@ -58,8 +58,27 @@ audio-learn podcast "Kalman filters" ./kalman-paper.pdf --prompt "Focus on intui
 ## Subcommands
 
 - `audio-learn podcast <inputs...> [--length s|m|l] [--prompt TEXT]`
+- `audio-learn retts <script.json> --tts <provider> [--out DIR] [--topic STR]`
 - `audio-learn version`
 - `audio-learn doctor`
+
+### OSS TTS via VibeVoice (A/B against Gemini)
+
+With the VibeVoice services running on the Spark (see `docs/spark-vibevoice-setup.md`),
+re-render any existing episode through the OSS engine and compare side by side:
+
+```bash
+# Gemini baseline (or reuse the original artifacts)
+audio-learn retts .work/<id>/script.json --tts gemini    --out ./out-gemini --topic "Kalman filters"
+# VibeVoice
+TTS_PROVIDER=vibevoice audio-learn retts .work/<id>/script.json --tts vibevoice --out ./out-vibevoice --topic "Kalman filters"
+```
+
+Both produce a synced MP3 + self-contained HTML; same words and slides, only the
+voice (and timing method) differ. VibeVoice timing is measured by the Spark ASR
+service and aligned to the script; if ASR is unavailable it falls back to
+silence-detection timing. `retts` requires `outline.json` to sit beside the
+`script.json` it re-renders.
 
 ## Development
 

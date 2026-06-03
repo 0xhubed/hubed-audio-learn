@@ -121,37 +121,63 @@ python demo/inference_from_file.py \
 (Exact script name/flags may differ slightly in the community fork — check its
 README; the key is `--model_path` + `--attn_implementation sdpa`.)
 
+Once the HTTP server wrapper is running on port **8100**, the TTS render endpoint
+accepts:
+
+```bash
+# POST /render — JSON body; responds audio/wav (24 kHz mono)
+curl -sf http://localhost:8100/render \
+  -H 'content-type: application/json' \
+  -d '{
+    "turns": [
+      {"speaker": "alex", "text": "Welcome to the show."},
+      {"speaker": "sam",  "text": "Great to be here."}
+    ],
+    "cfg_scale": 1.3,
+    "ddpm_steps": 10,
+    "seed": null
+  }' -o /tmp/smoke.wav && echo OK
+```
+
+The `speaker` field is the voice clip name — resolved server-side to
+`voices/<name>.wav` (the files placed in step 7). There is no separate voices map.
+
 ## 9. VibeVoice-ASR — for measured slide-sync timing
 
 The app recovers exact per-turn slide-sync by running **VibeVoice-ASR** (the 9B
 transcription model) over the generated audio and aligning the timestamped
-segments back to the script. VibeVoice-ASR serves cleanly via **vLLM** with an
-OpenAI-compatible API.
+segments back to the script. VibeVoice-ASR is exposed as a **custom HTTP service**
+(not vLLM / OpenAI-compatible) on port **8200**.
 
 ```bash
 # Download the ASR weights (~18 GB):
 huggingface-cli download microsoft/VibeVoice-ASR --local-dir ~/models/VibeVoice-ASR
-
-# Install vLLM (use the aarch64 / CUDA 13 build appropriate for the Spark — see
-# the DGX Spark setup reference; a plain `pip install vllm` x86 wheel will NOT work):
-#   (consult ~/dgx-spark-setup notes for the current working vLLM install on GB10)
-
-# Serve it (OpenAI-compatible). Cap GPU memory if other models share the Spark:
-vllm serve ~/models/VibeVoice-ASR \
-  --gpu-memory-utilization 0.5 \
-  --port 8201
 ```
 
-The app reaches this at `VIBEVOICE_ASR_URL` (default `http://localhost:8201/v1`).
-Confirm it answers:
+The service accepts multipart-form `POST /transcribe` requests:
 
 ```bash
-curl -s http://localhost:8201/v1/models | head
+# POST audio/wav as multipart field "audio":
+curl -sf http://localhost:8200/transcribe \
+  -F "audio=@episode.wav" | python3 -m json.tool
 ```
 
-> **Note:** the exact transcription request/response shape is pinned during the
-> provider build against this running endpoint. The key prerequisites here are:
-> the ASR weights are downloaded and vLLM serves them on a known port.
+Response shape:
+
+```json
+{
+  "segments": [
+    {"start_time": 0.0, "end_time": 6.67, "speaker_id": 0, "text": "..."}
+  ],
+  "raw_text": "..."
+}
+```
+
+The app reaches this at `VIBEVOICE_ASR_URL` (default `http://localhost:8200`).
+
+> **Note:** the ASR service implementation (model loading, HTTP wrapper) is part of
+> the VibeVoice Spark server build. The key prerequisite here is that the weights are
+> downloaded and ready; the service wrapper is set up alongside the TTS server.
 
 ---
 
@@ -165,10 +191,34 @@ curl -s http://localhost:8201/v1/models | head
 - [ ] two reference clips in `~/voices/` (`alex.wav`, `sam.wav`)
 - [ ] standalone TTS smoke test produced a two-voice `.wav`
 - [ ] `microsoft/VibeVoice-ASR` (timing) weights downloaded
-- [ ] vLLM serves VibeVoice-ASR; `/v1/models` responds
+- [ ] VibeVoice-ASR service running; `POST /transcribe` on port 8200 responds
 
-Once all boxes are checked, the Spark is ready for the `POST /render` server
-wrapper + ASR wiring (next deliverable).
+Once all boxes are checked, the Spark is ready: `POST /render` on port 8100
+(TTS) and `POST /transcribe` on port 8200 (ASR) are the two endpoints the
+`hubed-audio-learn` client calls.
+
+---
+
+## Client config (on the Ubuntu repo host)
+
+Add these to your `.env` (or export them) on the machine that runs `audio-learn`:
+
+```
+TTS_PROVIDER=vibevoice
+VIBEVOICE_URL=http://192.168.1.42:8100      # or Tailscale: http://100.104.221.46:8100
+VIBEVOICE_ASR_URL=http://192.168.1.42:8200
+HOST_A_VOICE=alex                            # clip name in voices/ on the Spark
+HOST_B_VOICE=sam
+```
+
+Drop real reference clips into `voices/alex.wav` / `voices/sam.wav` on the Spark
+(bind-mounted into the server container or process, no rebuild needed). Quick
+health check from the repo host:
+
+```bash
+curl -sf http://192.168.1.42:8100/render -H 'content-type: application/json' \
+  -d '{"turns":[{"speaker":"alex","text":"hello"}]}' -o /tmp/t.wav && echo OK
+```
 
 ---
 
