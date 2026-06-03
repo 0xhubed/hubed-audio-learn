@@ -59,6 +59,8 @@ def decode_wav(wav_bytes: bytes) -> tuple[np.ndarray, int, bytes]:
     the float array (for the silence-detection fallback) and the int16 PCM (for MP3 encode).
     """
     seg = AudioSegment.from_file(io.BytesIO(wav_bytes), format="wav").set_channels(1)
+    if seg.sample_width != 2:
+        seg = seg.set_sample_width(2)
     pcm_int16 = seg.raw_data
     samples = np.frombuffer(pcm_int16, dtype=np.int16).astype(np.float32) / 32768.0
     return samples, seg.frame_rate, pcm_int16

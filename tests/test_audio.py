@@ -57,3 +57,20 @@ def test_decode_wav_round_trips_samples_and_rate():
     assert len(samples) == sr
     assert isinstance(pcm_int16, bytes)
     assert len(pcm_int16) == sr * 2
+
+
+def test_decode_wav_normalises_32bit_to_16bit():
+    """decode_wav must convert non-16-bit WAV to 16-bit before returning."""
+    sr = 24000
+    # Build 32-bit int PCM (sample_width=4)
+    pcm32 = np.zeros(sr, dtype=np.int32).tobytes()
+    seg = AudioSegment(data=pcm32, sample_width=4, frame_rate=sr, channels=1)
+    buf = io.BytesIO()
+    seg.export(buf, format="wav")
+
+    samples, rate, pcm_int16 = decode_wav(buf.getvalue())
+    assert rate == sr
+    # Output must be exactly 2 bytes per sample regardless of source width
+    assert len(pcm_int16) == sr * 2
+    assert samples.dtype == np.float32
+    assert len(samples) == sr
