@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import re
 
-from hubed_audio_learn.schemas import Timing, TurnTiming
+from hubed_audio_learn.schemas import Timing, Turn, TurnTiming
 
 _MATCH_PREFIX_CHARS = 40  # match on a leading slice to tolerate ASR tail drift
 
@@ -22,7 +22,7 @@ def _norm(text: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9 ]", " ", text.lower())).strip()
 
 
-def align_segments_to_turns(segments: list[dict], turns: list) -> tuple[Timing, float]:
+def align_segments_to_turns(segments: list[dict], turns: list[Turn]) -> tuple[Timing, float]:
     """Return (Timing with one start per turn, confidence in [0, 1])."""
     # Build the normalized char timeline and per-segment char spans.
     spans: list[tuple[int, int, float, float]] = []  # (start_char, end_char, t_start, t_end)
@@ -43,8 +43,6 @@ def align_segments_to_turns(segments: list[dict], turns: list) -> tuple[Timing, 
     def char_to_time(idx: int) -> float:
         for sc, ec, ts, te in spans:
             if idx < ec:
-                if ec == sc:
-                    return ts
                 frac = min(max((idx - sc) / (ec - sc), 0.0), 1.0)
                 return ts + frac * (te - ts)
         return spans[-1][3] if spans else 0.0
@@ -60,7 +58,10 @@ def align_segments_to_turns(segments: list[dict], turns: list) -> tuple[Timing, 
             starts.append(round(char_to_time(search_cursor), 3))
         else:
             starts.append(round(char_to_time(pos), 3))
-            search_cursor = pos + len(needle)
+            # Advance only past what we actually matched (the probe). The full needle
+            # tail is unverified, so advancing by len(needle) can overshoot when ASR
+            # drops a long turn's tail; find()'s forward scan recovers the remainder.
+            search_cursor = pos + len(probe)
             matched += 1
 
     # Enforce monotonic non-decreasing starts.

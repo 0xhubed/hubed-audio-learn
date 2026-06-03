@@ -25,6 +25,7 @@ def test_clean_one_to_one_alignment():
     assert starts[0] == 0.0
     assert 1.9 < starts[1] < 2.1
     assert 3.9 < starts[2] < 4.1
+    assert [t.index for t in timing.turns] == list(range(len(turns)))
 
 
 def test_asr_splits_one_turn_into_two_segments():
@@ -63,3 +64,18 @@ def test_empty_segments_yields_zero_confidence():
     timing, confidence = align_segments_to_turns([], turns)
     assert confidence == 0.0
     assert len(timing.turns) == 1
+
+
+def test_empty_turns_yields_zero_confidence():
+    segments = [{"start_time": 0.0, "end_time": 2.0, "text": "something"}]
+    timing, confidence = align_segments_to_turns(segments, [])
+    assert confidence == 0.0
+    assert timing.turns == []
+
+
+def test_repeated_identical_short_turns_get_distinct_starts():
+    segments = [{"start_time": 0.0, "end_time": 3.0, "text": "thanks thanks"}]
+    turns = _turns("Thanks.", "Thanks.")
+    timing, confidence = align_segments_to_turns(segments, turns)
+    assert confidence == 1.0
+    assert timing.turns[0].start_seconds < timing.turns[1].start_seconds
