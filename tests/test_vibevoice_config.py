@@ -20,6 +20,7 @@ def test_config_reads_vibevoice_env(monkeypatch):
 def test_config_vibevoice_defaults(monkeypatch):
     monkeypatch.delenv("VIBEVOICE_URL", raising=False)
     monkeypatch.delenv("VIBEVOICE_ASR_URL", raising=False)
+    monkeypatch.delenv("VIBEVOICE_TIMEOUT_SECONDS", raising=False)
     cfg = load_config(env_file=None)
     assert cfg.vibevoice_url == "http://localhost:8100"
     assert cfg.vibevoice_asr_url == "http://localhost:8200"

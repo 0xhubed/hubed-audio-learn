@@ -89,7 +89,14 @@ def _cmd_podcast(args: argparse.Namespace) -> int:
     work_dir.mkdir(parents=True, exist_ok=True)
 
     llm = load_llm_provider(cfg.llm_provider, claude_bin=cfg.claude_bin)
-    tts = load_tts_provider(cfg.tts_provider, api_key=cfg.gemini_api_key, model=cfg.gemini_tts_model)
+    tts = load_tts_provider(
+        cfg.tts_provider,
+        api_key=cfg.gemini_api_key,
+        model=cfg.gemini_tts_model,
+        vibevoice_url=cfg.vibevoice_url,
+        vibevoice_asr_url=cfg.vibevoice_asr_url,
+        vibevoice_timeout=cfg.vibevoice_timeout_seconds,
+    )
 
     durations: dict[str, float] = {}
 
