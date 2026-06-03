@@ -7,19 +7,15 @@ character-proportional timing — coarse but safe.
 """
 from __future__ import annotations
 
-import io
-from typing import Sequence
-
 import numpy as np
 from google import genai
 from google.genai import types as genai_types
-from pydub import AudioSegment
 
+from hubed_audio_learn.providers.tts._audio import _pcm_to_mp3, _recover_turn_timings
 from hubed_audio_learn.providers.tts.base import TTSProvider
-from hubed_audio_learn.schemas import Script, Timing, TurnTiming
+from hubed_audio_learn.schemas import Script, Timing
 
 _SAMPLE_RATE_HZ = 24000  # Gemini TTS PCM output
-_SILENCE_TOP_DB = 30     # librosa.effects.split threshold
 
 
 def _format_dialogue_prompt(script: Script) -> str:
@@ -29,50 +25,6 @@ def _format_dialogue_prompt(script: Script) -> str:
         tag = "[S1]" if turn.speaker == "A" else "[S2]"
         lines.append(f"{tag} {turn.text}")
     return "\n".join(lines)
-
-
-def _recover_turn_timings(
-    audio: np.ndarray,
-    sample_rate: int,
-    num_turns: int,
-    fallback_char_counts: Sequence[int] | None = None,
-) -> Timing:
-    """Detect non-silent intervals via librosa; fall back to character-proportional.
-
-    Returns a Timing with exactly `num_turns` entries.
-    """
-    import librosa  # heavy import — kept local
-
-    intervals = librosa.effects.split(audio, top_db=_SILENCE_TOP_DB)
-    if len(intervals) == num_turns:
-        starts = [float(start) / sample_rate for start, _ in intervals]
-        return Timing(turns=[TurnTiming(index=i, start_seconds=round(s, 3)) for i, s in enumerate(starts)])
-
-    total_seconds = len(audio) / sample_rate
-    if fallback_char_counts and sum(fallback_char_counts) > 0:
-        cumulative = 0
-        total_chars = sum(fallback_char_counts)
-        starts = []
-        for c in fallback_char_counts:
-            starts.append(round(cumulative / total_chars * total_seconds, 3))
-            cumulative += c
-    else:
-        per = total_seconds / max(num_turns, 1)
-        starts = [round(i * per, 3) for i in range(num_turns)]
-    return Timing(turns=[TurnTiming(index=i, start_seconds=s) for i, s in enumerate(starts)])
-
-
-def _pcm_to_mp3(pcm_int16: bytes, sample_rate: int = _SAMPLE_RATE_HZ) -> bytes:
-    """Encode raw 16-bit mono PCM to MP3 via pydub/ffmpeg."""
-    segment = AudioSegment(
-        data=pcm_int16,
-        sample_width=2,
-        frame_rate=sample_rate,
-        channels=1,
-    )
-    buf = io.BytesIO()
-    segment.export(buf, format="mp3", bitrate="96k")
-    return buf.getvalue()
 
 
 class GeminiTTSProvider(TTSProvider):
