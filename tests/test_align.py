@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from hubed_audio_learn.providers.tts._align import align_segments_to_turns
-from hubed_audio_learn.schemas import Host, Script, Turn
+from hubed_audio_learn.schemas import Turn
 
 
 def _turns(*texts: str) -> list[Turn]:
