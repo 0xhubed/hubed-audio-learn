@@ -132,6 +132,44 @@ def _cmd_podcast(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_retts(args: argparse.Namespace) -> int:
+    cfg = load_config()
+
+    script_path = Path(args.script)
+    if not script_path.is_file():
+        print(f"error: script not found: {script_path}", file=sys.stderr)
+        return 2
+    outline_path = script_path.parent / "outline.json"
+    if not outline_path.is_file():
+        print(f"error: outline.json must sit beside the script: {outline_path}", file=sys.stderr)
+        return 2
+
+    out_dir = Path(args.out).resolve() if args.out else script_path.parent.resolve()
+    work_dir = out_dir / f".work-{args.tts}"
+    work_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copy(script_path, work_dir / "script.json")
+    shutil.copy(outline_path, work_dir / "outline.json")
+
+    tts = load_tts_provider(
+        args.tts,
+        api_key=cfg.gemini_api_key,
+        model=cfg.gemini_tts_model,
+        vibevoice_url=cfg.vibevoice_url,
+        vibevoice_asr_url=cfg.vibevoice_asr_url,
+        vibevoice_timeout=cfg.vibevoice_timeout_seconds,
+    )
+
+    run_tts(work_dir=work_dir, tts=tts)
+    run_html_render(work_dir=work_dir, mp3_filename="episode.mp3")
+    manifest_path = run_package(
+        work_dir=work_dir, output_dir=out_dir,
+        topic=args.topic or "rerender", date_str=date.today().isoformat(),
+        providers={"llm": "(rerender)", "tts": args.tts}, stage_durations={},
+    )
+    print(f"\nDone. Manifest: {manifest_path}")
+    return 0
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="audio-learn", description="Generate learning podcasts.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -141,6 +179,13 @@ def _build_parser() -> argparse.ArgumentParser:
     p_podcast.add_argument("--length", choices=list(_LENGTH_MAP.keys()), default="medium")
     p_podcast.add_argument("--prompt", default=None, help="Optional steering prompt for the LLM.")
     p_podcast.set_defaults(func=_cmd_podcast)
+
+    p_retts = sub.add_parser("retts", help="Re-render an existing script.json with a chosen TTS engine.")
+    p_retts.add_argument("script", help="Path to an existing script.json (outline.json must sit beside it).")
+    p_retts.add_argument("--tts", required=True, help="TTS provider: gemini or vibevoice.")
+    p_retts.add_argument("--out", default=None, help="Output dir (default: alongside the input script).")
+    p_retts.add_argument("--topic", default=None, help="Topic label for output filenames.")
+    p_retts.set_defaults(func=_cmd_retts)
 
     p_version = sub.add_parser("version", help="Print the audio-learn version.")
     p_version.set_defaults(func=_cmd_version)
