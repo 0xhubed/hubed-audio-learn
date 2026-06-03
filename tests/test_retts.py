@@ -39,7 +39,7 @@ def test_retts_runs_three_stages_and_writes_output(tmp_path: Path, load_fixture)
     assert len(mp3s) == 1
     assert len(htmls) == 1
     assert len(manifests) == 1
-    assert not (src / "episode.mp3").exists()
+    assert list(out.rglob("episode.mp3")) == []
 
 
 def test_retts_errors_on_missing_outline(tmp_path: Path, load_fixture):
@@ -52,4 +52,11 @@ def test_retts_errors_on_missing_outline(tmp_path: Path, load_fixture):
 
 def test_retts_errors_on_missing_script(tmp_path: Path):
     rc = main(["retts", str(tmp_path / "nope.json"), "--tts", "gemini"])
+    assert rc == 2
+
+
+def test_retts_errors_on_unknown_provider(tmp_path: Path, load_fixture):
+    src = tmp_path / "src"
+    script_path = _seed_work(src, load_fixture)
+    rc = main(["retts", str(script_path), "--tts", "nonexistent", "--out", str(tmp_path / "o")])
     assert rc == 2

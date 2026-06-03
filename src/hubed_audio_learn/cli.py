@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import shutil
 import sys
+import tempfile
 import time
 import uuid
 from datetime import date
@@ -145,27 +146,34 @@ def _cmd_retts(args: argparse.Namespace) -> int:
         return 2
 
     out_dir = Path(args.out).resolve() if args.out else script_path.parent.resolve()
-    work_dir = out_dir / f".work-{args.tts}"
-    work_dir.mkdir(parents=True, exist_ok=True)
-    shutil.copy(script_path, work_dir / "script.json")
-    shutil.copy(outline_path, work_dir / "outline.json")
 
-    tts = load_tts_provider(
-        args.tts,
-        api_key=cfg.gemini_api_key,
-        model=cfg.gemini_tts_model,
-        vibevoice_url=cfg.vibevoice_url,
-        vibevoice_asr_url=cfg.vibevoice_asr_url,
-        vibevoice_timeout=cfg.vibevoice_timeout_seconds,
-    )
+    try:
+        tts = load_tts_provider(
+            args.tts,
+            api_key=cfg.gemini_api_key,
+            model=cfg.gemini_tts_model,
+            vibevoice_url=cfg.vibevoice_url,
+            vibevoice_asr_url=cfg.vibevoice_asr_url,
+            vibevoice_timeout=cfg.vibevoice_timeout_seconds,
+        )
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
 
-    run_tts(work_dir=work_dir, tts=tts)
-    run_html_render(work_dir=work_dir, mp3_filename="episode.mp3")
-    manifest_path = run_package(
-        work_dir=work_dir, output_dir=out_dir,
-        topic=args.topic or "rerender", date_str=date.today().isoformat(),
-        providers={"llm": "(rerender)", "tts": args.tts}, stage_durations={},
-    )
+    work_dir = Path(tempfile.mkdtemp(prefix=f"audio-learn-retts-{args.tts}-"))
+    try:
+        shutil.copy(script_path, work_dir / "script.json")
+        shutil.copy(outline_path, work_dir / "outline.json")
+        run_tts(work_dir=work_dir, tts=tts)
+        run_html_render(work_dir=work_dir, mp3_filename="episode.mp3")
+        manifest_path = run_package(
+            work_dir=work_dir, output_dir=out_dir,
+            topic=args.topic or "rerender", date_str=date.today().isoformat(),
+            providers={"llm": "(rerender)", "tts": args.tts}, stage_durations={},
+        )
+    finally:
+        shutil.rmtree(work_dir, ignore_errors=True)
+
     print(f"\nDone. Manifest: {manifest_path}")
     return 0
 
@@ -184,7 +192,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p_retts.add_argument("script", help="Path to an existing script.json (outline.json must sit beside it).")
     p_retts.add_argument("--tts", required=True, help="TTS provider: gemini or vibevoice.")
     p_retts.add_argument("--out", default=None, help="Output dir (default: alongside the input script).")
-    p_retts.add_argument("--topic", default=None, help="Topic label for output filenames.")
+    p_retts.add_argument("--topic", default=None, help="Topic label for output filenames (default: 'rerender').")
     p_retts.set_defaults(func=_cmd_retts)
 
     p_version = sub.add_parser("version", help="Print the audio-learn version.")
