@@ -118,3 +118,21 @@ def test_render_raises_when_tts_unreachable():
             assert False, "expected RuntimeError"
         except RuntimeError as exc:
             assert "8100" in str(exc) or "render" in str(exc)
+
+
+def test_render_raises_with_http_error_body():
+    import urllib.error
+
+    provider = _provider()
+    script = _make_script(2)
+    err = urllib.error.HTTPError(
+        "http://spark:8100/render", 400, "Bad Request", {},
+        io.BytesIO(b'{"detail":"voice not found"}'),
+    )
+    with patch.object(provider, "_post_json", side_effect=err):
+        try:
+            provider.render(script)
+            assert False, "expected RuntimeError"
+        except RuntimeError as exc:
+            assert "400" in str(exc)
+            assert "voice not found" in str(exc)

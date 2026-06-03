@@ -66,7 +66,15 @@ class VibeVoiceTTSProvider(TTSProvider):
         render_url = f"{self.render_url}/render"
         try:
             wav_bytes = self._post_json(render_url, payload, self.timeout_seconds)
-        except (urllib.error.URLError, ConnectionError, OSError) as exc:
+        except urllib.error.HTTPError as exc:
+            try:
+                body = exc.read(512).decode("utf-8", errors="replace")
+            except Exception:
+                body = ""
+            raise RuntimeError(
+                f"VibeVoice render failed at {render_url} (HTTP {exc.code}): {body}"
+            ) from exc
+        except (urllib.error.URLError, OSError) as exc:
             raise RuntimeError(f"VibeVoice render failed at {render_url}: {exc}") from exc
         if not wav_bytes:
             raise RuntimeError(f"VibeVoice render returned empty audio from {render_url}")
@@ -94,7 +102,8 @@ class VibeVoiceTTSProvider(TTSProvider):
         asr_url = f"{self.asr_url}/transcribe"
         try:
             raw = self._post_multipart(asr_url, "audio", "episode.wav", wav_bytes, self.timeout_seconds)
-            segments = json.loads(raw).get("segments", [])
+            response = json.loads(raw)
+            segments = response.get("segments", []) if isinstance(response, dict) else []
             timing, confidence = align_segments_to_turns(segments, script.turns)
             if confidence >= _CONFIDENCE_THRESHOLD:
                 return timing
@@ -102,7 +111,7 @@ class VibeVoiceTTSProvider(TTSProvider):
                 "VibeVoice ASR alignment confidence %.2f < %.2f; using fallback timing.",
                 confidence, _CONFIDENCE_THRESHOLD,
             )
-        except (urllib.error.URLError, ConnectionError, OSError, ValueError, KeyError) as exc:
+        except (urllib.error.URLError, ConnectionError, OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
             logger.warning("VibeVoice ASR timing unavailable (%s); using fallback timing.", exc)
 
         char_counts = [len(t.text) for t in script.turns]
