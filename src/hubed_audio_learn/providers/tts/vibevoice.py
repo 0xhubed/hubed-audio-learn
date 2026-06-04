@@ -21,8 +21,11 @@ from hubed_audio_learn.schemas import Script, Timing
 logger = logging.getLogger(__name__)
 
 _CONFIDENCE_THRESHOLD = 0.5
-_DEFAULT_CFG_SCALE = 1.3
-_DEFAULT_DDPM_STEPS = 10
+# Tuned via live A/B (2026-06-04): at cfg_scale 1.3 VibeVoice hallucinated
+# background music at speaker turn boundaries. Raising cfg_scale to >=1.6
+# (tighter text adherence) removed the music; ddpm_steps 25 sharpens the audio.
+_DEFAULT_CFG_SCALE = 1.6
+_DEFAULT_DDPM_STEPS = 25
 _MULTIPART_BOUNDARY = "----hubedaudiolearnboundary"
 
 
