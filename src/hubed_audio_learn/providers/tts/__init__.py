@@ -11,7 +11,7 @@ def load_tts_provider(
     model: str = "",
     vibevoice_url: str = "http://localhost:8100",
     vibevoice_asr_url: str = "http://localhost:8200",
-    vibevoice_timeout: int = 900,
+    vibevoice_timeout: int = 2400,
 ) -> TTSProvider:
     if name == "gemini":
         from hubed_audio_learn.providers.tts.gemini import GeminiTTSProvider

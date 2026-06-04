@@ -26,7 +26,7 @@ class Config(BaseModel):
 
     vibevoice_url: str = "http://localhost:8100"
     vibevoice_asr_url: str = "http://localhost:8200"
-    vibevoice_timeout_seconds: int = 900
+    vibevoice_timeout_seconds: int = 2400
 
     claude_bin: str = "claude"
     claude_timeout_seconds: int = 600
@@ -55,7 +55,7 @@ def load_config(env_file: str | Path | None = ".env") -> Config:
         gemini_tts_model=os.environ.get("GEMINI_TTS_MODEL", "gemini-2.5-flash-preview-tts"),
         vibevoice_url=os.environ.get("VIBEVOICE_URL", "http://localhost:8100"),
         vibevoice_asr_url=os.environ.get("VIBEVOICE_ASR_URL", "http://localhost:8200"),
-        vibevoice_timeout_seconds=int(os.environ.get("VIBEVOICE_TIMEOUT_SECONDS", "900")),
+        vibevoice_timeout_seconds=int(os.environ.get("VIBEVOICE_TIMEOUT_SECONDS", "2400")),
         claude_bin=os.environ.get("CLAUDE_BIN", "claude"),
         claude_timeout_seconds=int(os.environ.get("CLAUDE_TIMEOUT_SECONDS", "600")),
         log_level=os.environ.get("LOG_LEVEL", "INFO"),

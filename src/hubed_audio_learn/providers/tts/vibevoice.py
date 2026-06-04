@@ -30,7 +30,7 @@ class VibeVoiceTTSProvider(TTSProvider):
     name = "vibevoice"
     supported_languages = ["en"]
 
-    def __init__(self, *, render_url: str, asr_url: str, timeout_seconds: int = 900):
+    def __init__(self, *, render_url: str, asr_url: str, timeout_seconds: int = 2400):
         self.render_url = render_url.rstrip("/")
         self.asr_url = asr_url.rstrip("/")
         self.timeout_seconds = timeout_seconds

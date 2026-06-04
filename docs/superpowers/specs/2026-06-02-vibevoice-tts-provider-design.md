@@ -196,7 +196,7 @@ Contract as built:
 | `TTS_PROVIDER` | `gemini` | set to `vibevoice` for the OSS path |
 | `VIBEVOICE_URL` | `http://localhost:8100` | Spark TTS render server (`/render`) |
 | `VIBEVOICE_ASR_URL` | `http://localhost:8200` | Spark ASR server (`/transcribe`, custom HTTP) |
-| `VIBEVOICE_TIMEOUT_SECONDS` | `900` | whole-episode generation is slow |
+| `VIBEVOICE_TIMEOUT_SECONDS` | `2400` | per-call; full episode ≈ 19 min render + ~5 min ASR on the Spark |
 | `HOST_A_VOICE` | (existing) | now a clip name (e.g. `alex`), not `Charon` |
 | `HOST_B_VOICE` | (existing) | now a clip name (e.g. `sam`) |
 

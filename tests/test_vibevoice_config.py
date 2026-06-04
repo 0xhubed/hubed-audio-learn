@@ -24,7 +24,7 @@ def test_config_vibevoice_defaults(monkeypatch):
     cfg = load_config(env_file=None)
     assert cfg.vibevoice_url == "http://localhost:8100"
     assert cfg.vibevoice_asr_url == "http://localhost:8200"
-    assert cfg.vibevoice_timeout_seconds == 900
+    assert cfg.vibevoice_timeout_seconds == 2400
 
 
 def test_dispatch_constructs_vibevoice_provider():
