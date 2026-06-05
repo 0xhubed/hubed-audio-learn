@@ -51,3 +51,48 @@ def test_run_pipeline_runs_stages_in_order_and_reports_events(tmp_path, monkeypa
     # done events carry the stage's elapsed time
     assert all("elapsed_seconds" in d for d in done_data)
     assert len(done_data) == 6
+
+
+def test_run_pipeline_wires_vibevoice_url_and_stamps_engine_voices(tmp_path, monkeypatch):
+    cfg = Config(
+        output_dir=tmp_path / "out", work_dir=tmp_path / "work",
+        tts_provider="vibevoice",
+        host_a_voice="alex", host_b_voice="sam",
+        vibevoice_url="http://spark:8100",
+        vibevoice_asr_url="http://spark:8200",
+        vibevoice_timeout_seconds=1234,
+    )
+    tts_kwargs: dict = {}
+    script_kwargs: dict = {}
+
+    def fake_load_tts(name, **kwargs):
+        tts_kwargs["name"] = name
+        tts_kwargs.update(kwargs)
+        return object()
+
+    monkeypatch.setattr(runner_mod, "load_llm_provider", lambda *a, **k: object())
+    monkeypatch.setattr(runner_mod, "load_tts_provider", fake_load_tts)
+    monkeypatch.setattr(runner_mod, "run_research", lambda *a, **k: None)
+    monkeypatch.setattr(runner_mod, "run_outline", lambda *a, **k: None)
+    monkeypatch.setattr(runner_mod, "run_script",
+                        lambda *a, **k: script_kwargs.update(k))
+    monkeypatch.setattr(runner_mod, "run_tts", lambda *a, **k: None)
+    monkeypatch.setattr(runner_mod, "run_html_render", lambda *a, **k: None)
+
+    def fake_package(**kwargs):
+        p = kwargs["output_dir"] / "2026-06-05-t.manifest.json"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text("{}", encoding="utf-8")
+        return p
+
+    monkeypatch.setattr(runner_mod, "run_package", fake_package)
+
+    run_pipeline(cfg=cfg, topic="t", prompt=None, docs=[], length="medium",
+                 date_str="2026-06-05")
+
+    assert tts_kwargs["name"] == "vibevoice"
+    assert tts_kwargs["vibevoice_url"] == "http://spark:8100"
+    assert tts_kwargs["vibevoice_asr_url"] == "http://spark:8200"
+    assert tts_kwargs["vibevoice_timeout"] == 1234
+    assert script_kwargs["host_a_voice"] == "vibevoice:alex"
+    assert script_kwargs["host_b_voice"] == "vibevoice:sam"

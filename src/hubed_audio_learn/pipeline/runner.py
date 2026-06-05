@@ -56,7 +56,10 @@ def run_pipeline(
 
     llm = load_llm_provider(cfg.llm_provider, claude_bin=cfg.claude_bin)
     tts = load_tts_provider(cfg.tts_provider, api_key=cfg.gemini_api_key,
-                            model=cfg.gemini_tts_model)
+                            model=cfg.gemini_tts_model,
+                            vibevoice_url=cfg.vibevoice_url,
+                            vibevoice_asr_url=cfg.vibevoice_asr_url,
+                            vibevoice_timeout=cfg.vibevoice_timeout_seconds)
 
     durations: dict[str, float] = {}
 
@@ -85,8 +88,8 @@ def run_pipeline(
            timeout_seconds=cfg.claude_timeout_seconds)
     _timed("script", run_script,
            work_dir=work_dir, target_length=length,
-           host_a_name=cfg.host_a_name, host_a_voice=f"gemini:{cfg.host_a_voice}",
-           host_b_name=cfg.host_b_name, host_b_voice=f"gemini:{cfg.host_b_voice}",
+           host_a_name=cfg.host_a_name, host_a_voice=f"{cfg.tts_provider}:{cfg.host_a_voice}",
+           host_b_name=cfg.host_b_name, host_b_voice=f"{cfg.tts_provider}:{cfg.host_b_voice}",
            llm=llm, timeout_seconds=cfg.claude_timeout_seconds)
     _timed("tts", run_tts, work_dir=work_dir, tts=tts)
     _timed("html_render", run_html_render, work_dir=work_dir, mp3_filename="episode.mp3")
