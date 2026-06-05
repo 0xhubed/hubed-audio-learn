@@ -1,6 +1,7 @@
 """Package stage unit tests."""
 from __future__ import annotations
 
+import base64
 import json
 from pathlib import Path
 
@@ -66,9 +67,7 @@ def test_run_package_does_not_clobber_existing_episode(tmp_work_dir: Path, tmp_o
 
 def test_run_package_html_audio_src_points_to_renamed_mp3(tmp_work_dir: Path, tmp_output_dir: Path, load_fixture):
     _seed_work_dir(tmp_work_dir, load_fixture)
-    # html_render wrote src="episode.mp3" — packaging should rewrite to the final name
-    (tmp_work_dir / "episode.html").write_text('<audio src="episode.mp3"></audio>')
-
+    # Old relative-src rewrite is gone; the HTML now embeds a data: URI.
     run_package(
         work_dir=tmp_work_dir,
         output_dir=tmp_output_dir,
@@ -78,5 +77,35 @@ def test_run_package_html_audio_src_points_to_renamed_mp3(tmp_work_dir: Path, tm
         stage_durations={},
     )
     final_html = (tmp_output_dir / "2026-05-23-kalman-filters.html").read_text()
-    assert 'src="2026-05-23-kalman-filters.mp3"' in final_html
+    # No relative file references — audio is embedded as a data URI.
+    assert 'src="2026-05-23-kalman-filters.mp3"' not in final_html
     assert 'src="episode.mp3"' not in final_html
+    assert "data:audio/mpeg;base64," in final_html
+
+
+def test_run_package_writes_self_contained_html(tmp_work_dir, tmp_output_dir, load_fixture):
+    _seed_work_dir(tmp_work_dir, load_fixture)
+    run_package(
+        work_dir=tmp_work_dir, output_dir=tmp_output_dir, topic="Kalman filters",
+        date_str="2026-05-23", providers={"llm": "claude", "tts": "gemini"},
+        stage_durations={"research": 1.0},
+    )
+    html = (tmp_output_dir / "2026-05-23-kalman-filters.html").read_text(encoding="utf-8")
+    assert "data:audio/mpeg;base64," in html
+    assert 'src="2026-05-23-kalman-filters.mp3"' not in html
+    assert 'src="episode.mp3"' not in html
+    marker = "data:audio/mpeg;base64,"
+    start = html.index(marker) + len(marker)
+    end = html.index('"', start)
+    assert base64.b64decode(html[start:end]) == b"ID3\x00MP3"
+
+
+def test_run_package_persists_script_and_timing(tmp_work_dir, tmp_output_dir, load_fixture):
+    _seed_work_dir(tmp_work_dir, load_fixture)
+    run_package(
+        work_dir=tmp_work_dir, output_dir=tmp_output_dir, topic="Kalman filters",
+        date_str="2026-05-23", providers={"llm": "claude", "tts": "gemini"},
+        stage_durations={"research": 1.0},
+    )
+    assert (tmp_output_dir / "2026-05-23-kalman-filters.script.json").exists()
+    assert (tmp_output_dir / "2026-05-23-kalman-filters.timing.json").exists()

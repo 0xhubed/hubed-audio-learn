@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ job.topic }}</h1>
+<p>Status: <span class="badge {{ job.status }}" id="status">{{ job.status }}</span></p>
+
+<div hx-ext="sse" sse-connect="/jobs/{{ job.id }}/events">
+  <ul id="stages" sse-swap="message" hx-swap="innerHTML">
+    {% for ev in events %}<li>{{ ev.stage }} — {{ ev.phase }}</li>{% endfor %}
+  </ul>
+</div>
+
+{% if job.status == "done" %}
+  <p><a href="/episode/{{ job.id }}">▶ Open player</a></p>
+{% elif job.status == "failed" %}
+  <p style="color:#c62828">Error: {{ job.error }}</p>
+{% endif %}
+
+{% if job.status in ("queued", "running") %}
+<form method="post" action="/jobs/{{ job.id }}/cancel">
+  <button type="submit">Cancel</button>
+</form>
+{% endif %}
+{% endblock %}

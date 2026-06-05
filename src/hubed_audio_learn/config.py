@@ -33,6 +33,11 @@ class Config(BaseModel):
 
     log_level: str = "INFO"
 
+    ui_password: str = ""
+    ui_host: str = "127.0.0.1"
+    ui_port: int = 8080
+    ui_data_dir: Path = Field(default_factory=lambda: Path("./data").resolve())
+
 
 def load_config(env_file: str | Path | None = ".env") -> Config:
     """Load env vars (optionally from .env) and return a frozen Config."""
@@ -42,11 +47,14 @@ def load_config(env_file: str | Path | None = ".env") -> Config:
     def _path(key: str, default: str) -> Path:
         return Path(os.environ.get(key, default)).resolve()
 
+    output_dir = _path("OUTPUT_DIR", "./output")
+    default_data_dir = str(output_dir.parent / "data")
+
     return Config(
         gemini_api_key=os.environ.get("GEMINI_API_KEY", ""),
         llm_provider=os.environ.get("LLM_PROVIDER", "claude"),
         tts_provider=os.environ.get("TTS_PROVIDER", "gemini"),
-        output_dir=_path("OUTPUT_DIR", "./output"),
+        output_dir=output_dir,
         work_dir=_path("WORK_DIR", "./.work"),
         host_a_name=os.environ.get("HOST_A_NAME", "Alex"),
         host_a_voice=os.environ.get("HOST_A_VOICE", "Charon"),
@@ -59,4 +67,8 @@ def load_config(env_file: str | Path | None = ".env") -> Config:
         claude_bin=os.environ.get("CLAUDE_BIN", "claude"),
         claude_timeout_seconds=int(os.environ.get("CLAUDE_TIMEOUT_SECONDS", "600")),
         log_level=os.environ.get("LOG_LEVEL", "INFO"),
+        ui_password=os.environ.get("UI_PASSWORD", ""),
+        ui_host=os.environ.get("UI_HOST", "127.0.0.1"),
+        ui_port=int(os.environ.get("UI_PORT", "8080")),
+        ui_data_dir=_path("UI_DATA_DIR", default_data_dir),
     )

@@ -81,6 +81,52 @@ service and aligned to the script; if ASR is unavailable it falls back to
 silence-detection timing. `retts` requires `outline.json` to sit beside the
 `script.json` it re-renders.
 
+## Web UI
+
+Browse past episodes and create new ones from a phone or laptop.
+
+```bash
+pip install -e ".[web]"
+export UI_PASSWORD=your-password
+python -m hubed_audio_learn.web      # serves on http://127.0.0.1:8080
+```
+
+### Expose over Tailscale
+
+Tailnet-only (recommended — only your own devices):
+
+```bash
+tailscale serve 8080
+```
+
+Public link (anyone with the URL + password):
+
+```bash
+export UI_HOST=0.0.0.0
+python -m hubed_audio_learn.web
+tailscale funnel 8080
+```
+
+`UI_PASSWORD` is required whenever `UI_HOST` is not localhost.
+
+### Run as a service (systemd)
+
+```ini
+# /etc/systemd/system/audio-learn-web.service
+[Unit]
+Description=audio-learn web UI
+After=network-online.target
+
+[Service]
+WorkingDirectory=/home/youruser/hubed-audio-learn
+EnvironmentFile=/home/youruser/hubed-audio-learn/.env
+ExecStart=/home/youruser/hubed-audio-learn/.venv/bin/python -m hubed_audio_learn.web
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+```
+
 ## Development
 
 ```bash
