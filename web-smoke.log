@@ -1,0 +1,28 @@
+INFO:     Started server process [2253]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8080 (Press CTRL+C to quit)
+INFO:     127.0.0.1:51124 - "GET / HTTP/1.1" 302 Found
+INFO:     127.0.0.1:51125 - "GET /login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51126 - "POST /login HTTP/1.1" 302 Found
+INFO:     127.0.0.1:51127 - "POST /jobs HTTP/1.1" 302 Found
+{"ts": 1780651478.419221, "stage": "research", "episode_id": "26b07c9b11", "event": "start", "data": {}}
+INFO:     127.0.0.1:51162 - "GET /jobs/36ad861490ff49fbad4f8906196abe74 HTTP/1.1" 200 OK
+{"ts": 1780651577.431744, "stage": "research", "episode_id": "26b07c9b11", "event": "done", "data": {"elapsed_seconds": 99.013}}
+{"ts": 1780651577.432735, "stage": "outline", "episode_id": "26b07c9b11", "event": "start", "data": {}}
+{"ts": 1780651604.923388, "stage": "outline", "episode_id": "26b07c9b11", "event": "done", "data": {"elapsed_seconds": 27.491}}
+{"ts": 1780651604.924833, "stage": "script", "episode_id": "26b07c9b11", "event": "start", "data": {}}
+{"ts": 1780651647.408277, "stage": "script", "episode_id": "26b07c9b11", "event": "done", "data": {"elapsed_seconds": 42.484}}
+{"ts": 1780651647.409787, "stage": "tts", "episode_id": "26b07c9b11", "event": "start", "data": {}}
+INFO:     127.0.0.1:51217 - "GET /jobs/36ad861490ff49fbad4f8906196abe74 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51318 - "GET /jobs/36ad861490ff49fbad4f8906196abe74 HTTP/1.1" 200 OK
+{"ts": 1780652299.596205, "stage": "tts", "episode_id": "26b07c9b11", "event": "done", "data": {"elapsed_seconds": 652.188}}
+{"ts": 1780652299.597833, "stage": "html_render", "episode_id": "26b07c9b11", "event": "start", "data": {}}
+{"ts": 1780652299.605963, "stage": "html_render", "episode_id": "26b07c9b11", "event": "done", "data": {"elapsed_seconds": 0.008}}
+{"ts": 1780652299.607211, "stage": "package", "episode_id": "26b07c9b11", "event": "start", "data": {}}
+{"ts": 1780652299.625779, "stage": "package", "episode_id": "26b07c9b11", "event": "done", "data": {"elapsed_seconds": 0.019}}
+INFO:     127.0.0.1:51360 - "GET /jobs/36ad861490ff49fbad4f8906196abe74 HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [2253]

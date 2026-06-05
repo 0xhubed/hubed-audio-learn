@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kalman filters</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; max-width: 760px; margin: 0 auto; padding: 16px; }
+  header { position: sticky; top: 0; background: var(--bg, white); padding: 12px 0; border-bottom: 1px solid #ddd; z-index: 10; }
+  audio { width: 100%; }
+  h1 { font-size: 1.3em; margin: 12px 0 6px 0; }
+  .slide { border: 1px solid #ccc; border-radius: 10px; padding: 20px; margin: 16px 0; transition: box-shadow .25s ease, transform .25s ease; cursor: pointer; }
+  .slide.active { box-shadow: 0 0 0 3px #4a90e2 inset; transform: scale(1.01); }
+  .slide .caption { color: #666; font-size: 0.9em; margin-top: 8px; }
+  .slide .math { font-size: 1.3em; text-align: center; padding: 12px 0; }
+  .slide .scenario { background: #f6f8fa; padding: 12px; border-radius: 6px; white-space: pre-wrap; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #0d1117; color: #e6edf3; }
+    header { background: #0d1117; border-color: #30363d; }
+    .slide { border-color: #30363d; }
+    .slide .scenario { background: #161b22; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <audio id="player" controls preload="auto" src="2026-06-05-kalman-filters.mp3"></audio>
+  <h1>Kalman filters</h1>
+</header>
+
+<section id="slides">
+
+  <article class="slide" data-figure-id="fig-noisy-vs-estimate" data-first-start="32.58">
+    
+      <div class="body">A time-series plot: true state as a solid line, raw measurements as scattered dots with error bars, and the Kalman estimate as a smooth curve hugging the true line.</div>
+    
+    <div class="caption">Noisy raw measurements (scattered points) versus the smooth Kalman estimate that tracks the true trajectory.</div>
+  </article>
+
+  <article class="slide" data-figure-id="fig-gaussian-state" data-first-start="83.95">
+    
+      <div class="math" data-latex="\hat{x} \sim \mathcal{N}(\mu, P), \qquad P = \begin{bmatrix} \sigma_{pp} &amp; \sigma_{pv} \\ \sigma_{vp} &amp; \sigma_{vv} \end{bmatrix}"></div>
+    
+    <div class="caption">The state belief is a multivariate Gaussian with mean (estimate) and covariance (uncertainty).</div>
+  </article>
+
+  <article class="slide" data-figure-id="fig-cycle-loop" data-first-start="147.11">
+    
+      <div class="body">A two-node cycle diagram: 'Predict (project state & covariance forward)' → 'Update (fold in new measurement)' → back to Predict, with 'initial estimate' entering the loop once.</div>
+    
+    <div class="caption">The recursive predict→update loop, with the corrected estimate feeding back into the next prediction.</div>
+  </article>
+
+  <article class="slide" data-figure-id="fig-predict-equations" data-first-start="207.72">
+    
+      <div class="math" data-latex="\hat{x}_{k|k-1} = F\,\hat{x}_{k-1|k-1} \\ P_{k|k-1} = F\,P_{k-1|k-1}\,F^{\top} + Q"></div>
+    
+    <div class="caption">Prediction equations: project the state mean and covariance forward, adding process noise Q.</div>
+  </article>
+
+  <article class="slide" data-figure-id="fig-gaussian-product" data-first-start="283.73">
+    
+      <div class="math" data-latex="\hat{x}_{k|k} = \hat{x}_{k|k-1} + K_k\,(z_k - H\,\hat{x}_{k|k-1}) \\ P_{k|k} = (I - K_k H)\,P_{k|k-1}"></div>
+    
+    <div class="caption">The update corrects the prediction by the innovation (measurement minus predicted measurement), scaled by the Kalman gain K.</div>
+  </article>
+
+  <article class="slide" data-figure-id="fig-kalman-gain" data-first-start="339.85">
+    
+      <div class="math" data-latex="K_k = P_{k|k-1} H^{\top} \left( H\,P_{k|k-1}\,H^{\top} + R \right)^{-1}"></div>
+    
+    <div class="caption">The Kalman gain balances predicted uncertainty against measurement noise R.</div>
+  </article>
+
+  <article class="slide" data-figure-id="fig-linear-vs-nonlinear" data-first-start="399.68">
+    
+      <div class="body">Columns: Filter | Model assumption | Approach. Rows: KF | linear | exact closed-form; EKF | nonlinear | local linearization via Jacobians; UKF | nonlinear | unscented transform of sample points.</div>
+    
+    <div class="caption">How the standard filter and its nonlinear extensions differ.</div>
+  </article>
+
+  <article class="slide" data-figure-id="fig-applications-map" data-first-start="490.26">
+    
+      <div class="body">A hub-and-spoke diagram with 'Kalman filter' at center and spokes to Aerospace/Apollo, Robotics, Radar tracking, Computer vision, Navigation/GPS-INS, Finance, and Meteorology.</div>
+    
+    <div class="caption">Domains relying on Kalman filtering radiate from the core predict-update engine.</div>
+  </article>
+
+</section>
+
+<script id="timing-data" type="application/json">{"turns":[{"index":0,"start_seconds":0.0},{"index":1,"start_seconds":13.48},{"index":2,"start_seconds":28.91},{"index":3,"start_seconds":32.58},{"index":4,"start_seconds":50.15},{"index":5,"start_seconds":61.56},{"index":6,"start_seconds":77.07},{"index":7,"start_seconds":83.95},{"index":8,"start_seconds":99.31},{"index":9,"start_seconds":106.15},{"index":10,"start_seconds":120.62},{"index":11,"start_seconds":122.94},{"index":12,"start_seconds":140.29},{"index":13,"start_seconds":147.11},{"index":14,"start_seconds":160.31},{"index":15,"start_seconds":171.41},{"index":16,"start_seconds":180.49},{"index":17,"start_seconds":184.52},{"index":18,"start_seconds":203.39},{"index":19,"start_seconds":207.72},{"index":20,"start_seconds":218.23},{"index":21,"start_seconds":226.64},{"index":22,"start_seconds":241.35},{"index":23,"start_seconds":244.94},{"index":24,"start_seconds":266.2},{"index":25,"start_seconds":269.43},{"index":26,"start_seconds":280.12},{"index":27,"start_seconds":283.73},{"index":28,"start_seconds":295.44},{"index":29,"start_seconds":301.77},{"index":30,"start_seconds":315.57},{"index":31,"start_seconds":324.3},{"index":32,"start_seconds":335.1},{"index":33,"start_seconds":339.85},{"index":34,"start_seconds":349.04},{"index":35,"start_seconds":356.72},{"index":36,"start_seconds":370.26},{"index":37,"start_seconds":377.72},{"index":38,"start_seconds":391.08},{"index":39,"start_seconds":399.68},{"index":40,"start_seconds":411.87},{"index":41,"start_seconds":425.33},{"index":42,"start_seconds":445.57},{"index":43,"start_seconds":449.8},{"index":44,"start_seconds":466.07},{"index":45,"start_seconds":467.977},{"index":46,"start_seconds":486.91},{"index":47,"start_seconds":490.26},{"index":48,"start_seconds":503.85},{"index":49,"start_seconds":510.58}]}</script>
+<script id="markers-data" type="application/json">{"3": "fig-noisy-vs-estimate", "4": "fig-noisy-vs-estimate", "5": "fig-noisy-vs-estimate", "6": "fig-noisy-vs-estimate", "7": "fig-gaussian-state", "8": "fig-gaussian-state", "9": "fig-gaussian-state", "10": "fig-gaussian-state", "11": "fig-gaussian-state", "12": "fig-gaussian-state", "13": "fig-cycle-loop", "14": "fig-cycle-loop", "15": "fig-cycle-loop", "16": "fig-cycle-loop", "17": "fig-cycle-loop", "18": "fig-cycle-loop", "19": "fig-predict-equations", "20": "fig-predict-equations", "21": "fig-predict-equations", "22": "fig-predict-equations", "23": "fig-predict-equations", "24": "fig-predict-equations", "25": "fig-predict-equations", "26": "fig-predict-equations", "27": "fig-gaussian-product", "28": "fig-gaussian-product", "29": "fig-gaussian-product", "30": "fig-gaussian-product", "31": "fig-gaussian-product", "32": "fig-gaussian-product", "33": "fig-kalman-gain", "34": "fig-kalman-gain", "35": "fig-kalman-gain", "36": "fig-kalman-gain", "37": "fig-kalman-gain", "38": "fig-kalman-gain", "39": "fig-linear-vs-nonlinear", "40": "fig-linear-vs-nonlinear", "41": "fig-linear-vs-nonlinear", "42": "fig-linear-vs-nonlinear", "43": "fig-linear-vs-nonlinear", "44": "fig-linear-vs-nonlinear", "45": "fig-linear-vs-nonlinear", "46": "fig-linear-vs-nonlinear", "47": "fig-applications-map", "48": "fig-applications-map", "49": "fig-applications-map"}</script>
+
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script>
+(function () {
+  const player = document.getElementById('player');
+  const timing = JSON.parse(document.getElementById('timing-data').textContent).turns;
+  const markers = JSON.parse(document.getElementById('markers-data').textContent); // {turnIndex: figureId}
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const slideById = new Map(slides.map(s => [s.dataset.figureId, s]));
+
+  // Render KaTeX for math figures
+  slides.forEach(s => {
+    const m = s.querySelector('.math');
+    if (m && m.dataset.latex) {
+      try { katex.render(m.dataset.latex, m, { throwOnError: false, displayMode: true }); } catch (e) {}
+    }
+  });
+
+  function currentTurn(t) {
+    let lo = 0, hi = timing.length - 1, ans = 0;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (timing[mid].start_seconds <= t) { ans = mid; lo = mid + 1; }
+      else hi = mid - 1;
+    }
+    return ans;
+  }
+
+  let lastActive = null;
+  player.addEventListener('timeupdate', () => {
+    const turn = currentTurn(player.currentTime);
+    const figId = markers[turn];
+    const slide = figId ? slideById.get(figId) : null;
+    if (slide !== lastActive) {
+      if (lastActive) lastActive.classList.remove('active');
+      if (slide) {
+        slide.classList.add('active');
+        slide.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      lastActive = slide;
+    }
+  });
+
+  slides.forEach(s => s.addEventListener('click', () => {
+    const start = parseFloat(s.dataset.firstStart || '0');
+    player.currentTime = start;
+    player.play();
+  }));
+
+  if (location.hash && location.hash.startsWith('#t=')) {
+    const parts = location.hash.slice(3).split(':').map(Number);
+    const secs = parts.length === 2 ? parts[0] * 60 + parts[1] : parts[0];
+    if (!Number.isNaN(secs)) player.currentTime = secs;
+  }
+})();
+</script>
+</body>
+</html>

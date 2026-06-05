@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "topic": "Kalman filters",
+  "slug": "kalman-filters",
+  "date": "2026-06-05",
+  "providers": {
+    "llm": "(rerender)",
+    "tts": "vibevoice"
+  },
+  "stage_durations_seconds": {},
+  "turn_count": 50,
+  "tts_character_count": 10849,
+  "audio_duration_estimate_seconds": 510.58,
+  "mp3_bytes": 6364269,
+  "sources": [
+    {
+      "id": "s1",
+      "url": "https://www.kalmanfilter.net/",
+      "title": "Kalman Filter Explained Through Examples (KalmanFilter.NET)"
+    },
+    {
+      "id": "s2",
+      "url": "https://www.bzarg.com/p/how-a-kalman-filter-works-in-pictures/",
+      "title": "How a Kalman filter works, in pictures | Bzarg"
+    },
+    {
+      "id": "s3",
+      "url": "https://thekalmanfilter.com/kalman-filter-explained-simply/",
+      "title": "Kalman Filter Explained Simply - The Kalman Filter"
+    },
+    {
+      "id": "s4",
+      "url": "https://en.wikipedia.org/wiki/Kalman_filter",
+      "title": "Kalman filter - Wikipedia"
+    }
+  ],
+  "figures_referenced": [
+    {
+      "id": "fig-noisy-vs-estimate"
+    },
+    {
+      "id": "fig-gaussian-state"
+    },
+    {
+      "id": "fig-cycle-loop"
+    },
+    {
+      "id": "fig-predict-equations"
+    },
+    {
+      "id": "fig-gaussian-product"
+    },
+    {
+      "id": "fig-kalman-gain"
+    },
+    {
+      "id": "fig-linear-vs-nonlinear"
+    },
+    {
+      "id": "fig-applications-map"
+    }
+  ],
+  "target_length": "medium"
+}

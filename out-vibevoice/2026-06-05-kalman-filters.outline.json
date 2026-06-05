@@ -1,0 +1,361 @@
+{
+  "topic": "Kalman filters",
+  "language": "en",
+  "target_length": "medium",
+  "audience_assumed": "Engineers, roboticists, and technical practitioners comfortable with basic linear algebra and probability who want a working understanding of how Kalman filters estimate state from noisy data.",
+  "learning_objectives": [
+    "Explain the problem a Kalman filter solves: estimating the true state of a dynamic system from noisy, uncertain measurements.",
+    "Describe how the filter represents both an estimate and its uncertainty using Gaussian distributions and covariance matrices.",
+    "Walk through the recursive predict-update cycle and the role of each of the core equations.",
+    "Interpret the Kalman gain as an adaptive weighting between prediction and measurement.",
+    "Recognize common extensions (EKF, UKF) and real-world applications of the filter."
+  ],
+  "sections": [
+    {
+      "id": "what-problem-it-solves",
+      "title": "The Problem: Estimating Truth From Noise",
+      "summary": "Real systems are observed through imperfect sensors and evolve under unmodeled disturbances. The Kalman filter is a recursive algorithm that fuses a dynamic model with sequential noisy measurements to produce a state estimate more accurate than any single measurement, while also tracking how confident that estimate is.",
+      "key_claims": [
+        {
+          "text": "The Kalman filter estimates and predicts unknown system states when both measurements and the process itself contain uncertainty, providing an estimate of the current state and a prediction of future state along with a measure of their uncertainty.",
+          "sources": [
+            "s1"
+          ]
+        },
+        {
+          "text": "It acts as a 'black box' that accepts imprecise input measurements and produces more accurate real-time output estimates, including variables that cannot be directly observed.",
+          "sources": [
+            "s3"
+          ]
+        },
+        {
+          "text": "Formally it is a recursive, mean-squared-error-minimizing estimator that combines a dynamic model with sequential sensor readings.",
+          "sources": [
+            "s4"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "kind": "scenario",
+          "body": "A radar tracks an aircraft: each return is noisy, but by combining successive returns with a motion model the filter outputs a smooth, reliable position and velocity estimate."
+        },
+        {
+          "kind": "analogy",
+          "body": "Like a navigator who trusts neither a single shaky compass reading nor dead reckoning alone, but blends both into a best guess that improves with every observation."
+        }
+      ],
+      "figures": [
+        {
+          "id": "fig-noisy-vs-estimate",
+          "kind": "diagram",
+          "caption": "Noisy raw measurements (scattered points) versus the smooth Kalman estimate that tracks the true trajectory.",
+          "latex": null,
+          "body": "A time-series plot: true state as a solid line, raw measurements as scattered dots with error bars, and the Kalman estimate as a smooth curve hugging the true line."
+        }
+      ]
+    },
+    {
+      "id": "state-and-uncertainty",
+      "title": "State and Uncertainty as a Gaussian",
+      "summary": "Rather than tracking a single best guess, the filter maintains a probability distribution over states — modeled as a Gaussian with a mean (the best estimate) and a covariance matrix (the uncertainty and the correlations between state variables).",
+      "key_claims": [
+        {
+          "text": "The filter represents uncertainty using Gaussian distributions characterized by a mean (best estimate) and a covariance matrix (uncertainty), rather than tracking a single best guess.",
+          "sources": [
+            "s2"
+          ]
+        },
+        {
+          "text": "The covariance matrix captures correlations between state variables — for example, high velocity correlating with larger predicted position changes.",
+          "sources": [
+            "s2"
+          ]
+        },
+        {
+          "text": "Unlike simpler algorithms, the Kalman filter tracks not just estimates but their confidence through covariance matrices, accounting for measurement noise and process disturbances.",
+          "sources": [
+            "s1"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "kind": "scenario",
+          "body": "Tracking a moving robot, the state vector holds position and velocity; the covariance encodes both how uncertain each is and how they co-vary."
+        }
+      ],
+      "figures": [
+        {
+          "id": "fig-gaussian-state",
+          "kind": "math-block",
+          "caption": "The state belief is a multivariate Gaussian with mean (estimate) and covariance (uncertainty).",
+          "latex": "\\hat{x} \\sim \\mathcal{N}(\\mu, P), \\qquad P = \\begin{bmatrix} \\sigma_{pp} & \\sigma_{pv} \\\\ \\sigma_{vp} & \\sigma_{vv} \\end{bmatrix}",
+          "body": null
+        }
+      ]
+    },
+    {
+      "id": "predict-update-cycle",
+      "title": "The Predict–Update Cycle",
+      "summary": "After initialization, the filter loops over two interconnected phases: prediction advances the state forward in time using a system model, and update incorporates each new measurement to refine the estimate. The recursion needs only the previous estimate and the current measurement — no history is stored.",
+      "key_claims": [
+        {
+          "text": "The algorithm executes two phases iteratively: prediction projects the state forward using the dynamic model, and update incorporates new measurements weighted against predictions by their uncertainties.",
+          "sources": [
+            "s4"
+          ]
+        },
+        {
+          "text": "The recursive structure requires only the previous estimate and the current measurement, with no historical data storage needed.",
+          "sources": [
+            "s4"
+          ]
+        },
+        {
+          "text": "After initializing state with early measurements, the predict and update steps repeat continuously to refine estimates in real time.",
+          "sources": [
+            "s3"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "kind": "scenario",
+          "body": "Each radar sweep triggers one cycle: predict where the aircraft should be now, then correct that prediction with the fresh return."
+        }
+      ],
+      "figures": [
+        {
+          "id": "fig-cycle-loop",
+          "kind": "diagram",
+          "caption": "The recursive predict→update loop, with the corrected estimate feeding back into the next prediction.",
+          "latex": null,
+          "body": "A two-node cycle diagram: 'Predict (project state & covariance forward)' → 'Update (fold in new measurement)' → back to Predict, with 'initial estimate' entering the loop once."
+        }
+      ]
+    },
+    {
+      "id": "prediction-step",
+      "title": "The Prediction Step",
+      "summary": "Using a linear state-space model, the filter projects the current state forward via the state-transition matrix and grows the covariance to reflect accumulated process noise. Prediction increases uncertainty because the model is imperfect and disturbances are unmeasured.",
+      "key_claims": [
+        {
+          "text": "The filter predicts the next state using a system model describing how the state evolves, incorporating known dynamics and external influences while accounting for process noise; this expands the probability distribution, reflecting increased uncertainty.",
+          "sources": [
+            "s2"
+          ]
+        },
+        {
+          "text": "The Kalman filter operates on linear dynamic systems defined by a state-transition matrix F, observation model H, and noise covariance matrices Q and R.",
+          "sources": [
+            "s4"
+          ]
+        },
+        {
+          "text": "Prediction projects the state forward, as when radar tracking predicts the next aircraft position from velocity and elapsed time.",
+          "sources": [
+            "s1"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "kind": "scenario",
+          "body": "Given current position and velocity, the model predicts the next position as position + velocity × Δt, while inflating uncertainty to account for unknown acceleration."
+        }
+      ],
+      "figures": [
+        {
+          "id": "fig-predict-equations",
+          "kind": "math-block",
+          "caption": "Prediction equations: project the state mean and covariance forward, adding process noise Q.",
+          "latex": "\\hat{x}_{k|k-1} = F\\,\\hat{x}_{k-1|k-1} \\\\ P_{k|k-1} = F\\,P_{k-1|k-1}\\,F^{\\top} + Q",
+          "body": null
+        }
+      ]
+    },
+    {
+      "id": "measurement-update-step",
+      "title": "The Measurement Update",
+      "summary": "When a sensor reading arrives, the filter compares it against the predicted measurement and blends the two — rather than choosing one — by effectively multiplying their Gaussian distributions to find a refined estimate sharper than either input.",
+      "key_claims": [
+        {
+          "text": "The filter does not simply choose between the noisy measurement and the prediction; it blends them intelligently.",
+          "sources": [
+            "s1"
+          ]
+        },
+        {
+          "text": "It combines the prediction and measurement Gaussians — effectively finding their product/intersection — to produce a refined estimate more accurate than either source alone.",
+          "sources": [
+            "s2"
+          ]
+        },
+        {
+          "text": "The update equations combine predictions with measurements to produce the final estimate, and the prediction equations propagate state and covariance forward.",
+          "sources": [
+            "s3"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "kind": "scenario",
+          "body": "The predicted position says 'around 1000 m, fairly uncertain'; the radar says '1010 m, moderately certain'. The update lands between them, closer to whichever is more confident, with reduced uncertainty."
+        }
+      ],
+      "figures": [
+        {
+          "id": "fig-gaussian-product",
+          "kind": "math-block",
+          "caption": "The update corrects the prediction by the innovation (measurement minus predicted measurement), scaled by the Kalman gain K.",
+          "latex": "\\hat{x}_{k|k} = \\hat{x}_{k|k-1} + K_k\\,(z_k - H\\,\\hat{x}_{k|k-1}) \\\\ P_{k|k} = (I - K_k H)\\,P_{k|k-1}",
+          "body": null
+        }
+      ]
+    },
+    {
+      "id": "kalman-gain",
+      "title": "The Kalman Gain: Who to Trust",
+      "summary": "The Kalman gain is the heart of the algorithm — a matrix computed from the relative uncertainties of prediction and measurement that decides how strongly the new measurement adjusts the estimate. Reliable sensors earn a high gain; noisy ones are largely ignored.",
+      "key_claims": [
+        {
+          "text": "The Kalman gain is a weighting factor computed from the uncertainties of both prediction and measurement that determines how much the new measurement influences the estimate, yielding a combined estimate more reliable than either source alone.",
+          "sources": [
+            "s1"
+          ]
+        },
+        {
+          "text": "The gain is a matrix that weights relative confidence in predictions versus measurements; highly reliable sensors are trusted more, unreliable sensors get less influence.",
+          "sources": [
+            "s2"
+          ]
+        },
+        {
+          "text": "Described as the algorithm's 'root', when measurements are noisy the gain favors the existing estimate, and when measurements are reliable it weights them more heavily.",
+          "sources": [
+            "s3"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "kind": "analogy",
+          "body": "The gain is a trust dial between 0 and 1: turned toward the measurement when the sensor is sharp, turned toward the prediction when the sensor is noisy."
+        }
+      ],
+      "figures": [
+        {
+          "id": "fig-kalman-gain",
+          "kind": "math-block",
+          "caption": "The Kalman gain balances predicted uncertainty against measurement noise R.",
+          "latex": "K_k = P_{k|k-1} H^{\\top} \\left( H\\,P_{k|k-1}\\,H^{\\top} + R \\right)^{-1}",
+          "body": null
+        }
+      ]
+    },
+    {
+      "id": "nonlinear-extensions",
+      "title": "Beyond Linear: EKF and UKF",
+      "summary": "The classic filter assumes linear dynamics and Gaussian noise. Many real systems are nonlinear, so the Extended Kalman Filter linearizes the model locally and the Unscented Kalman Filter propagates sample points through the true nonlinear functions.",
+      "key_claims": [
+        {
+          "text": "Nonlinear systems are addressed through the Extended Kalman Filter (EKF) and the Unscented Kalman Filter (UKF).",
+          "sources": [
+            "s4"
+          ]
+        },
+        {
+          "text": "The system assumes zero-mean Gaussian process and measurement noise, though the filter performs optimally as a linear estimator even when the Gaussian assumption does not strictly hold.",
+          "sources": [
+            "s4"
+          ]
+        },
+        {
+          "text": "Advanced treatments cover nonlinear filters and sensor fusion as extensions of the basic predict-update foundation.",
+          "sources": [
+            "s1"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "kind": "scenario",
+          "body": "Fusing GPS and inertial sensors for a self-driving car involves nonlinear motion and measurement models, a classic EKF/UKF use case."
+        }
+      ],
+      "figures": [
+        {
+          "id": "fig-linear-vs-nonlinear",
+          "kind": "table",
+          "caption": "How the standard filter and its nonlinear extensions differ.",
+          "latex": null,
+          "body": "Columns: Filter | Model assumption | Approach. Rows: KF | linear | exact closed-form; EKF | nonlinear | local linearization via Jacobians; UKF | nonlinear | unscented transform of sample points."
+        }
+      ]
+    },
+    {
+      "id": "history-and-applications",
+      "title": "History and Where It Shows Up",
+      "summary": "Introduced by Rudolf Kálmán in 1960 and famously used in the Apollo guidance computer, the Kalman filter is now ubiquitous in navigation, robotics, tracking, signal processing, computer vision, and economics — anywhere real-time estimation from imperfect data is required.",
+      "key_claims": [
+        {
+          "text": "Rudolf E. Kálmán developed the foundational theory in 1960, and the filter gained prominence when Stanley F. Schmidt applied it to the Apollo program's trajectory estimation, packed into the tiny Apollo guidance computer.",
+          "sources": [
+            "s4"
+          ]
+        },
+        {
+          "text": "Applications span aerospace guidance, signal processing, radar tracking, computer vision, economic modeling, robotic motion planning, and military guidance including submarine navigation and cruise missiles.",
+          "sources": [
+            "s4"
+          ]
+        },
+        {
+          "text": "Its computational efficiency and continuous state refinement make it valuable for real-time applications like robotics and navigation.",
+          "sources": [
+            "s2"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "kind": "scenario",
+          "body": "On Apollo, the filter fused noisy star sightings and accelerometer data to keep the spacecraft on a precise trajectory with the limited computing of the era."
+        }
+      ],
+      "figures": [
+        {
+          "id": "fig-applications-map",
+          "kind": "diagram",
+          "caption": "Domains relying on Kalman filtering radiate from the core predict-update engine.",
+          "latex": null,
+          "body": "A hub-and-spoke diagram with 'Kalman filter' at center and spokes to Aerospace/Apollo, Robotics, Radar tracking, Computer vision, Navigation/GPS-INS, Finance, and Meteorology."
+        }
+      ]
+    }
+  ],
+  "sources_used": [
+    {
+      "id": "s1",
+      "url": "https://www.kalmanfilter.net/",
+      "title": "Kalman Filter Explained Through Examples (KalmanFilter.NET)"
+    },
+    {
+      "id": "s2",
+      "url": "https://www.bzarg.com/p/how-a-kalman-filter-works-in-pictures/",
+      "title": "How a Kalman filter works, in pictures | Bzarg"
+    },
+    {
+      "id": "s3",
+      "url": "https://thekalmanfilter.com/kalman-filter-explained-simply/",
+      "title": "Kalman Filter Explained Simply - The Kalman Filter"
+    },
+    {
+      "id": "s4",
+      "url": "https://en.wikipedia.org/wiki/Kalman_filter",
+      "title": "Kalman filter - Wikipedia"
+    }
+  ]
+}
