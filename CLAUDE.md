@@ -4,7 +4,9 @@ A standalone learning-artifact generator. Given a topic, documents, or a prompt,
 
 ## Status
 
-**Phase 1 MVP implemented; not yet run live.** The full podcast pipeline exists under `src/hubed_audio_learn/` (research → outline → script → tts → html_render → package), plus the `audio-learn` CLI (`podcast`/`version`/`doctor`). 42 unit tests pass (`pytest`); real-provider/e2e tests are gated behind the `provider` and `e2e` markers and have **not** been run — no stage has been exercised against a live Claude/Gemini call. The implementation plan is at [docs/superpowers/plans/2026-05-24-phase1-mvp.md](docs/superpowers/plans/2026-05-24-phase1-mvp.md).
+**Phase 1 validated live; web UI + VibeVoice OSS-TTS landed and merged to `main`.** The full podcast pipeline runs end-to-end (research → outline → script → tts → html_render → package). Three things work against live providers now: Claude (LLM via `claude --print`), Gemini (TTS, the shipped default), and an opt-in **VibeVoice** OSS-TTS path that renders on a separate GPU box ("the Spark") over HTTP with ASR-measured slide-sync timing. A **web UI** (Starlette + htmx + SSE, launched with `python -m hubed_audio_learn.web`) wraps the pipeline for phone/laptop use. **99 unit tests pass** (`pytest`); live provider/e2e tests stay gated behind the `provider`/`e2e` markers.
+
+Latest work (2026-06-05): combined the web-UI and VibeVoice branches, fixed `pipeline/runner.py` so the web pipeline drives VibeVoice correctly (engine-aware voice stamping + Spark URLs), and validated the whole path live on a Mac — a Claude+VibeVoice episode generated through the web UI (`output/2026-06-05-bayes-theorem-in-one-minute.*`). Design / plan / runbook: [docs/superpowers/specs/2026-06-05-basement-deployment-design.md](docs/superpowers/specs/2026-06-05-basement-deployment-design.md), [docs/superpowers/plans/2026-06-05-basement-deployment.md](docs/superpowers/plans/2026-06-05-basement-deployment.md), [docs/deploy-basement.md](docs/deploy-basement.md). The original Phase 1 plan is at [docs/superpowers/plans/2026-05-24-phase1-mvp.md](docs/superpowers/plans/2026-05-24-phase1-mvp.md).
 
 ## Canonical reference
 
@@ -15,9 +17,9 @@ The authoritative design document is [docs/superpowers/specs/2026-05-23-hubed-au
 - **Language:** Python (CLI tool + library).
 - **Package name:** `hubed-audio-learn` (PyPI); module: `hubed_audio_learn`; CLI binary: `audio-learn`.
 - **Default providers:** Claude (LLM, via `claude --print`) + Gemini 2.5 native audio (TTS).
-- **Opt-in OSS path:** any OpenAI-compatible LLM endpoint + Nari Labs Dia-1.6B (requires CUDA; the user has a DGX Spark for this).
-- **Output:** drops files into a configurable directory (`OUTPUT_DIR`, default `./output/`); intended to be a Syncthing- or Obsidian-Sync-synced folder so episodes appear on the phone automatically.
-- **No HTTP server, no RSS feed, no wiki coupling, no video.**
+- **Opt-in OSS TTS (implemented):** **VibeVoice** running on the DGX Spark, reached over HTTP (`VIBEVOICE_URL`/`VIBEVOICE_ASR_URL`); render at `:8100`, ASR-measured timing at `:8200`. Selected via `TTS_PROVIDER=vibevoice`. Spark voice clips are named `alex`/`sam` — set `HOST_A_VOICE`/`HOST_B_VOICE` to those (Gemini voice names cause HTTP 422). Opt-in OSS *LLM* (OpenAI-compatible endpoint) is designed but deferred.
+- **Output:** drops files into a configurable directory (`OUTPUT_DIR`, default `./output/`). For the basement deployment the delivery decision is **web-UI-only** (browse/play through the served UI), not a synced folder.
+- **Optional local web UI** (Starlette, `python -m hubed_audio_learn.web`) for phone/laptop use, intended **tailnet-only** via Tailscale serve. Still no RSS feed, no wiki coupling, no video.
 
 ## Phase 1 MVP scope
 
@@ -36,6 +38,11 @@ Phase 1 success criterion: from a fresh checkout, `pip install -e .`, set `GEMIN
 
 ## Next step
 
-Run the Phase 1 success criterion live: from a fresh checkout, `pip install -e .`, set `GEMINI_API_KEY`, run `audio-learn podcast "Kalman filters" --length medium`, and confirm a synced MP3 + HTML lands in `OUTPUT_DIR` with audio↔slide sync working. `docs/smoke-test.md` is the checklist for that run.
+`main` is **39 commits ahead of `origin/main` and not yet pushed** (this is the public repo `0xhubed/hubed-audio-learn` — confirm with the user before pushing). Immediate steps:
 
-Open code-review findings are tracked in [docs/review-2026-05-24.md](docs/review-2026-05-24.md). The High/cheap items #1 (`.envrc` gitignore), #3 (Claude markdown-fence stripping), #5 (no-clobber on re-run), and #9 (UTF-8 subprocess encoding) are **done**. Remaining deferred items: #2 (`</script>` escaping in the HTML template), #4 (Gemini response guards), #6 (fragile silence-detection timing), #7 (script↔outline referential integrity), #8 (`audio_duration_estimate_seconds` mislabel), #10 (fragile HTML `src` rewrite).
+1. **Push `main` to origin** (after user go-ahead).
+2. **Deploy on the basement Ubuntu box** following [docs/deploy-basement.md](docs/deploy-basement.md): venv + authenticated `claude` CLI + `ffmpeg`; `.env` with `LLM_PROVIDER=claude`, `TTS_PROVIDER=vibevoice`, the Spark's Tailscale URLs (`VIBEVOICE_URL=http://100.104.221.46:8100`, `VIBEVOICE_ASR_URL=…:8200`), `HOST_A_VOICE=alex` / `HOST_B_VOICE=sam`, and a `UI_PASSWORD`; then run `python -m hubed_audio_learn.web` in tmux behind `tailscale serve` (tailnet-only).
+
+Validated artifacts worth a listen (drums-gone check): `output/2026-06-05-bayes-theorem-in-one-minute.*` (web-UI run) and `out-vibevoice/2026-06-05-kalman-filters.*` (full episode, `cfg_scale=1.6`/`ddpm_steps=25`, music-free). Branch `feat/web-ui` is fully merged into `main` and can be deleted.
+
+Open code-review findings are tracked in [docs/review-2026-05-24.md](docs/review-2026-05-24.md). The High/cheap items #1 (`.envrc` gitignore), #3 (Claude markdown-fence stripping), #5 (no-clobber on re-run), and #9 (UTF-8 subprocess encoding) are **done**. Remaining deferred items: #2 (`</script>` escaping in the HTML template), #4 (Gemini response guards), #6 (fragile silence-detection timing — now superseded by VibeVoice ASR-measured timing on the OSS path, still present on the Gemini path), #7 (script↔outline referential integrity), #8 (`audio_duration_estimate_seconds` mislabel), #10 (fragile HTML `src` rewrite).
