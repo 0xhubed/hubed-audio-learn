@@ -1,6 +1,6 @@
 # Scoping Chat & Document/URL Inputs — Design
 
-- **Status:** draft (awaiting user review before implementation planning)
+- **Status:** implemented (branch `worktree-feat+scoping-chat`, 2026-06-06)
 - **Date:** 2026-06-06
 - **Owner:** Daniel Huber
 - **Repo:** `hubed-audio-learn`
