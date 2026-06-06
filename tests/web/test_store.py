@@ -73,3 +73,43 @@ def test_cancel_flag(db_path):
     assert store.is_cancel_requested(job_id) is False
     store.request_cancel(job_id)
     assert store.is_cancel_requested(job_id) is True
+
+
+def test_create_and_get_draft(db_path):
+    store = JobStore(db_path)
+    draft_id = store.create_draft(topic="Kalman filters", length="m",
+                                  doc_paths=["/tmp/a.pdf"],
+                                  urls=["https://example.com"])
+    d = store.get_draft(draft_id)
+    assert d["topic"] == "Kalman filters"
+    assert d["status"] == "open"
+    assert json.loads(d["doc_paths"]) == ["/tmp/a.pdf"]
+    assert json.loads(d["urls"]) == ["https://example.com"]
+    assert json.loads(d["transcript"]) == []
+    assert d["brief"] is None
+
+
+def test_append_message_accumulates(db_path):
+    store = JobStore(db_path)
+    draft_id = store.create_draft(topic="t", length="m")
+    store.append_message(draft_id, role="user", content="hi")
+    store.append_message(draft_id, role="assistant", content="hello")
+    transcript = json.loads(store.get_draft(draft_id)["transcript"])
+    assert [m["role"] for m in transcript] == ["user", "assistant"]
+    assert transcript[0]["content"] == "hi"
+
+
+def test_set_brief_and_mark_submitted(db_path):
+    store = JobStore(db_path)
+    draft_id = store.create_draft(topic="t", length="m")
+    store.set_brief(draft_id, brief={"topic": "t", "length": "medium"})
+    d = store.get_draft(draft_id)
+    assert d["status"] == "briefed"
+    assert json.loads(d["brief"])["length"] == "medium"
+    store.mark_submitted(draft_id)
+    assert store.get_draft(draft_id)["status"] == "submitted"
+
+
+def test_get_missing_draft_returns_none(db_path):
+    store = JobStore(db_path)
+    assert store.get_draft("nope") is None
