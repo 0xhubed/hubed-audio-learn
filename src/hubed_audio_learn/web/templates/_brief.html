@@ -1,0 +1,27 @@
+{% if error %}
+<p class="error">{{ error }}</p>
+{% elif brief %}
+<div class="brief">
+  <h2>Brief</h2>
+  <p><strong>Topic:</strong> {{ brief.topic }}</p>
+  <p><strong>Angle:</strong> {{ brief.angle }}</p>
+  <p><strong>Audience:</strong> {{ brief.audience }}</p>
+  <p><strong>Depth:</strong> {{ brief.depth }}</p>
+  <p><strong>Length:</strong> {{ brief.length }}</p>
+  {% if brief.must_cover %}
+  <p><strong>Must cover:</strong></p>
+  <ul>{% for item in brief.must_cover %}<li>{{ item }}</li>{% endfor %}</ul>
+  {% endif %}
+  {% if brief.exclude %}
+  <p><strong>Out of scope:</strong></p>
+  <ul>{% for item in brief.exclude %}<li>{{ item }}</li>{% endfor %}</ul>
+  {% endif %}
+  {% if brief.sources %}
+  <p><strong>Sources:</strong></p>
+  <ul>{% for item in brief.sources %}<li>{{ item }}</li>{% endfor %}</ul>
+  {% endif %}
+  <form method="post" action="/drafts/{{ draft_id }}/generate">
+    <button type="submit">Confirm &amp; Generate</button>
+  </form>
+</div>
+{% endif %}

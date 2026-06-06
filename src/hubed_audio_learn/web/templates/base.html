@@ -22,6 +22,13 @@
   fieldset:disabled { opacity: .5; }
   .soon::after { content: " — coming soon"; font-weight: 400; color: #888; }
   button { margin-top: 16px; padding: 10px 18px; font-weight: 600; cursor: pointer; }
+  .msg { white-space: pre-wrap; padding: 8px 12px; border-radius: 8px; margin: 8px 0; border: 1px solid #ccc; }
+  .msg.user { background: rgba(21,101,192,.08); }
+  .msg.error { border-color: #c62828; }
+  .error { color: #c62828; }
+  .brief { border: 1px solid #888; border-radius: 10px; padding: 12px 16px; margin: 16px 0; }
+  .htmx-indicator { opacity: 0; margin-left: 8px; color: #888; transition: opacity .2s; }
+  .htmx-request .htmx-indicator, .htmx-request.htmx-indicator { opacity: 1; }
   @media (prefers-color-scheme: dark) {
     body { background: #0d1117; color: #e6edf3; }
     .card, nav { border-color: #30363d; }

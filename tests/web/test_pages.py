@@ -39,10 +39,10 @@ def test_browse_lists_backfilled_episode(app_client):
     assert "Kalman filters" in r.text
 
 
-def test_new_form_shows_disabled_controls(app_client):
+def test_new_form_renders(app_client):
     _login(app_client)
     r = app_client.get("/new")
     assert r.status_code == 200
-    assert "OSS / DGX Spark" in r.text
-    assert "<fieldset disabled>" in r.text
-    assert "Explainer (single narrator)" in r.text
+    assert 'action="/drafts"' in r.text
+    assert 'name="topic"' in r.text
+    assert "Start scoping chat" in r.text
