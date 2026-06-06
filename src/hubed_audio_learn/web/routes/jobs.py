@@ -4,35 +4,12 @@ from __future__ import annotations
 import asyncio
 import json
 
-from fastapi import APIRouter, Form, Request
-from fastapi.responses import (HTMLResponse, JSONResponse, RedirectResponse,
-                               StreamingResponse)
+from fastapi import APIRouter, Request
+from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
 
 from hubed_audio_learn.web.routes.pages import _guard
 
 router = APIRouter()
-
-_VALID_LENGTHS = {"s", "m", "l"}
-
-
-@router.post("/jobs")
-async def create_job(request: Request, topic: str = Form(""),
-                     length: str = Form("m")):
-    redirect = _guard(request)
-    if redirect:
-        return redirect
-    topic = topic.strip()
-    if not topic:
-        return JSONResponse({"error": "topic is required"}, status_code=400)
-    if length not in _VALID_LENGTHS:
-        length = "m"
-
-    store = request.app.state.store
-    job_id = store.create_job(topic=topic, prompt=None, length=length,
-                              mode="podcast", provider_llm="claude",
-                              provider_tts="gemini")
-    request.app.state.worker.enqueue(job_id)
-    return RedirectResponse(f"/jobs/{job_id}", status_code=302)
 
 
 @router.get("/jobs/{job_id}", response_class=HTMLResponse)

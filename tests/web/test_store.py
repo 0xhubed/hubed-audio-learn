@@ -113,3 +113,17 @@ def test_set_brief_and_mark_submitted(db_path):
 def test_get_missing_draft_returns_none(db_path):
     store = JobStore(db_path)
     assert store.get_draft("nope") is None
+
+
+def test_set_doc_paths_updates(db_path):
+    store = JobStore(db_path)
+    draft_id = store.create_draft(topic="t", length="m")
+    store.set_doc_paths(draft_id, ["/u/a.pdf", "/u/b.md"])
+    assert json.loads(store.get_draft(draft_id)["doc_paths"]) == ["/u/a.pdf", "/u/b.md"]
+
+
+def test_delete_draft_removes(db_path):
+    store = JobStore(db_path)
+    draft_id = store.create_draft(topic="t", length="m")
+    store.delete_draft(draft_id)
+    assert store.get_draft(draft_id) is None

@@ -168,6 +168,16 @@ class JobStore:
             c.execute("UPDATE drafts SET transcript = ?, updated_at = ? WHERE id = ?",
                       (json.dumps(transcript), time.time(), draft_id))
 
+    def set_doc_paths(self, draft_id: str, paths: list[str]) -> None:
+        with self._conn() as c:
+            c.execute(
+                "UPDATE drafts SET doc_paths = ?, updated_at = ? WHERE id = ?",
+                (json.dumps(paths), time.time(), draft_id))
+
+    def delete_draft(self, draft_id: str) -> None:
+        with self._conn() as c:
+            c.execute("DELETE FROM drafts WHERE id = ?", (draft_id,))
+
     def set_brief(self, draft_id: str, *, brief: dict) -> None:
         with self._conn() as c:
             c.execute(
