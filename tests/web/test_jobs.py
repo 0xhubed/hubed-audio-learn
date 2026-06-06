@@ -18,29 +18,25 @@ def client(tmp_path, seeded_output_dir):
         yield c
 
 
-def test_create_job_redirects_to_status(client):
-    r = client.post("/jobs", data={"topic": "Diffusion models", "length": "m"},
-                    follow_redirects=False)
-    assert r.status_code == 302
-    assert "/jobs/" in r.headers["location"]
-
-
-def test_create_job_requires_topic(client):
-    r = client.post("/jobs", data={"topic": "", "length": "m"})
-    assert r.status_code == 400
+def _make_job(client, topic="Topic"):
+    return client.app.state.store.create_job(
+        topic=topic, prompt=None, length="m", mode="podcast",
+        provider_llm="claude", provider_tts="gemini")
 
 
 def test_status_page_renders(client):
-    loc = client.post("/jobs", data={"topic": "Topic", "length": "m"},
-                      follow_redirects=False).headers["location"]
-    r = client.get(loc)
+    job_id = _make_job(client)
+    r = client.get(f"/jobs/{job_id}")
     assert r.status_code == 200
     assert "Topic" in r.text
 
 
 def test_cancel_sets_flag(client):
-    loc = client.post("/jobs", data={"topic": "Topic", "length": "m"},
-                      follow_redirects=False).headers["location"]
-    job_id = loc.rsplit("/", 1)[-1]
+    job_id = _make_job(client)
     client.post(f"/jobs/{job_id}/cancel")
     assert client.app.state.store.is_cancel_requested(job_id) is True
+
+
+def test_missing_job_is_404(client):
+    r = client.get("/jobs/does-not-exist")
+    assert r.status_code == 404

@@ -31,6 +31,18 @@ CREATE TABLE IF NOT EXISTS jobs (
 );
 CREATE INDEX IF NOT EXISTS idx_jobs_base ON jobs(base);
 CREATE INDEX IF NOT EXISTS idx_jobs_created ON jobs(created_at);
+CREATE TABLE IF NOT EXISTS drafts (
+  id          TEXT PRIMARY KEY,
+  created_at  REAL NOT NULL,
+  updated_at  REAL NOT NULL,
+  topic       TEXT,
+  length      TEXT NOT NULL,
+  doc_paths   TEXT NOT NULL DEFAULT '[]',
+  urls        TEXT NOT NULL DEFAULT '[]',
+  transcript  TEXT NOT NULL DEFAULT '[]',
+  brief       TEXT,
+  status      TEXT NOT NULL DEFAULT 'open'
+);
 """
 
 
@@ -125,6 +137,58 @@ class JobStore:
     def set_cancelled(self, job_id: str) -> None:
         with self._conn() as c:
             self._touch(c, job_id, status="cancelled", current_stage=None)
+
+    def create_draft(self, *, topic: str, length: str,
+                     doc_paths: Optional[list[str]] = None,
+                     urls: Optional[list[str]] = None) -> str:
+        draft_id = uuid.uuid4().hex
+        now = time.time()
+        with self._conn() as c:
+            c.execute(
+                """INSERT INTO drafts (id, created_at, updated_at, topic, length,
+                       doc_paths, urls, transcript, status)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, '[]', 'open')""",
+                (draft_id, now, now, topic, length,
+                 json.dumps(doc_paths or []), json.dumps(urls or [])),
+            )
+        return draft_id
+
+    def get_draft(self, draft_id: str) -> Optional[dict[str, Any]]:
+        with self._conn() as c:
+            row = c.execute("SELECT * FROM drafts WHERE id = ?",
+                            (draft_id,)).fetchone()
+        return dict(row) if row else None
+
+    def append_message(self, draft_id: str, *, role: str, content: str) -> None:
+        with self._conn() as c:
+            row = c.execute("SELECT transcript FROM drafts WHERE id = ?",
+                            (draft_id,)).fetchone()
+            transcript = json.loads(row["transcript"]) if row else []
+            transcript.append({"ts": time.time(), "role": role, "content": content})
+            c.execute("UPDATE drafts SET transcript = ?, updated_at = ? WHERE id = ?",
+                      (json.dumps(transcript), time.time(), draft_id))
+
+    def set_doc_paths(self, draft_id: str, paths: list[str]) -> None:
+        with self._conn() as c:
+            c.execute(
+                "UPDATE drafts SET doc_paths = ?, updated_at = ? WHERE id = ?",
+                (json.dumps(paths), time.time(), draft_id))
+
+    def delete_draft(self, draft_id: str) -> None:
+        with self._conn() as c:
+            c.execute("DELETE FROM drafts WHERE id = ?", (draft_id,))
+
+    def set_brief(self, draft_id: str, *, brief: dict) -> None:
+        with self._conn() as c:
+            c.execute(
+                "UPDATE drafts SET brief = ?, status = 'briefed', updated_at = ? WHERE id = ?",
+                (json.dumps(brief), time.time(), draft_id))
+
+    def mark_submitted(self, draft_id: str) -> None:
+        with self._conn() as c:
+            c.execute(
+                "UPDATE drafts SET status = 'submitted', updated_at = ? WHERE id = ?",
+                (time.time(), draft_id))
 
     def backfill_from_output_dir(self, output_dir: Path) -> int:
         """Insert a 'done' job for every manifest not already present. Returns count."""

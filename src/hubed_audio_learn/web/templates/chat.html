@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Scope: {{ draft.topic }}</h1>
+<p><a href="/new">← start over</a></p>
+
+<div id="transcript">
+  {% for msg in transcript %}
+    {% if msg.role == "user" %}
+      <div class="msg user"><strong>You:</strong> {{ msg.content }}</div>
+    {% else %}
+      <div class="msg assistant"><strong>Claude:</strong> {{ msg.content }}</div>
+    {% endif %}
+  {% endfor %}
+</div>
+
+<form hx-post="/drafts/{{ draft.id }}/messages"
+      hx-target="#transcript" hx-swap="beforeend"
+      hx-on::after-request="this.reset()">
+  <textarea name="message" rows="2" required
+            placeholder="Tell Claude what to focus on…"></textarea>
+  <button type="submit">Send</button>
+  <span class="htmx-indicator">…thinking</span>
+</form>
+
+<div id="brief-panel">
+  {% if brief %}{% include "_brief.html" %}{% endif %}
+</div>
+<form hx-post="/drafts/{{ draft.id }}/brief"
+      hx-target="#brief-panel" hx-swap="innerHTML">
+  <button type="submit">Generate brief →</button>
+  <span class="htmx-indicator">…summarizing</span>
+</form>
+{% endblock %}

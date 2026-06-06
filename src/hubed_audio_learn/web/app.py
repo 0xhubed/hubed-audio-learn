@@ -11,6 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from hubed_audio_learn.config import Config
+from hubed_audio_learn.providers.llm import load_llm_provider
 from hubed_audio_learn.web.auth import SessionAuth
 from hubed_audio_learn.web.store import JobStore
 from hubed_audio_learn.web.worker import Worker
@@ -28,6 +29,7 @@ def create_app(cfg: Config, *, secret: Optional[str] = None,
     auth = SessionAuth(secret=secret, password=cfg.ui_password)
     worker = Worker(cfg=cfg, store=store)
     templates = _templates()
+    llm = load_llm_provider(cfg.llm_provider, claude_bin=cfg.claude_bin)
 
     app = FastAPI(title="audio-learn")
     app.state.cfg = cfg
@@ -35,6 +37,7 @@ def create_app(cfg: Config, *, secret: Optional[str] = None,
     app.state.auth = auth
     app.state.worker = worker
     app.state.templates = templates
+    app.state.llm = llm
 
     static_dir = resources.files("hubed_audio_learn.web") / "static"
     app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
@@ -45,6 +48,8 @@ def create_app(cfg: Config, *, secret: Optional[str] = None,
     app.include_router(jobs_routes.router)
     from hubed_audio_learn.web.routes import media as media_routes
     app.include_router(media_routes.router)
+    from hubed_audio_learn.web.routes import drafts as drafts_routes
+    app.include_router(drafts_routes.router)
 
     @app.on_event("startup")
     def _startup() -> None:

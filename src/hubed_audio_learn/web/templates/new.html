@@ -1,9 +1,10 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>New episode</h1>
-<form method="post" action="/jobs">
-  <label for="topic">Topic / prompt</label>
-  <textarea id="topic" name="topic" rows="3" required
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+<form method="post" action="/drafts" enctype="multipart/form-data">
+  <label for="topic">Topic</label>
+  <textarea id="topic" name="topic" rows="2" required
             placeholder="e.g. Kalman filters"></textarea>
 
   <label for="length">Length</label>
@@ -13,24 +14,14 @@
     <option value="l">Long</option>
   </select>
 
-  <label class="soon">Mode</label>
-  <fieldset disabled>
-    <label><input type="radio" checked> Podcast (two hosts)</label>
-    <label><input type="radio"> Explainer (single narrator)</label>
-  </fieldset>
+  <label for="files">Documents (PDF, Markdown, text, rst)</label>
+  <input id="files" name="files" type="file" multiple
+         accept=".pdf,.md,.txt,.rst">
 
-  <label class="soon">Provider path</label>
-  <fieldset disabled>
-    <label><input type="radio" checked> Claude + Gemini</label>
-    <label><input type="radio"> OSS / DGX Spark</label>
-  </fieldset>
+  <label for="urls">Reference URLs (one per line)</label>
+  <textarea id="urls" name="urls" rows="3"
+            placeholder="https://example.com/article"></textarea>
 
-  <label class="soon">Voices</label>
-  <fieldset disabled><input placeholder="Host A / Host B voices"></fieldset>
-
-  <label class="soon">Documents</label>
-  <fieldset disabled><input type="file" multiple></fieldset>
-
-  <button type="submit">Generate</button>
+  <button type="submit">Start scoping chat →</button>
 </form>
 {% endblock %}

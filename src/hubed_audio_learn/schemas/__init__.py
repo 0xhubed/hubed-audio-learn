@@ -1,4 +1,5 @@
 """Pydantic schemas — canonical contracts between pipeline stages."""
+from hubed_audio_learn.schemas.brief import ScopeBrief
 from hubed_audio_learn.schemas.outline import Example, Figure, KeyClaim, Outline, Section, Source
 from hubed_audio_learn.schemas.research import ResearchBundle, UserDoc, WebSource
 from hubed_audio_learn.schemas.script import Host, Script, SlideMarker, Turn
@@ -11,6 +12,7 @@ __all__ = [
     "KeyClaim",
     "Outline",
     "ResearchBundle",
+    "ScopeBrief",
     "Script",
     "Section",
     "SlideMarker",

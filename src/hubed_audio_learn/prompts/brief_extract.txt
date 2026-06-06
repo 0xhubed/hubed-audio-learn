@@ -1,0 +1,17 @@
+Summarize the conversation above into a single scope brief for an educational podcast
+episode. Output ONLY a JSON object (no prose, no markdown fence) with exactly these keys:
+
+{
+  "topic": "<short episode topic>",
+  "angle": "<the specific framing or thesis to take>",
+  "audience": "<who it is for and their assumed background>",
+  "depth": "<how technical and how deep to go>",
+  "must_cover": ["<points that must appear>"],
+  "exclude": ["<things explicitly out of scope>"],
+  "sources": ["<uploaded document names and URLs to lean on>"],
+  "length": "<one of: short, medium, long>"
+}
+
+Base every field on what was actually discussed. If the conversation did not settle a
+field, choose a sensible default consistent with the topic. "length" MUST be exactly
+one of short, medium, or long.

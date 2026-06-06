@@ -60,10 +60,3 @@ def browse(request: Request):
         request, "browse.html", {"jobs": jobs})
 
 
-@router.get("/new", response_class=HTMLResponse)
-def new_form(request: Request):
-    redirect = _guard(request)
-    if redirect:
-        return redirect
-    return request.app.state.templates.TemplateResponse(
-        request, "new.html")

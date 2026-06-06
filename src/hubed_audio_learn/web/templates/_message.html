@@ -1,0 +1,7 @@
+<div class="msg user"><strong>You:</strong> {{ user_message }}</div>
+{% if assistant_message %}
+<div class="msg assistant"><strong>Claude:</strong> {{ assistant_message }}</div>
+{% endif %}
+{% if error %}
+<div class="msg error"><strong>Error:</strong> {{ error }} — try again.</div>
+{% endif %}
